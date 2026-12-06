@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import type { EmailThread } from '@/domain/content/schemas'
 import { useGameStore } from '@/domain/game/store'
 import { emailKey } from '@/lib/ids'
 import { formatDateTime } from '@/lib/format'
+import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { MarkdownView } from '@/renderers/markdown/MarkdownView'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './EmailApp.module.css'
@@ -35,7 +36,7 @@ function InboxScreen() {
   const { emails, charactersById } = useCaseContent()
   const readEmails = useGameStore((state) => state.game.reading.emails)
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
 
   const sorted = [...emails].sort(
     (left, right) => latestMessageTime(right) - latestMessageTime(left),
@@ -63,7 +64,7 @@ function InboxScreen() {
             key={thread.id}
             type="button"
             className={styles.threadRow}
-            onClick={() => navigate(paths.phoneApp(caseId ?? '', 'email', `thread/${thread.id}`))}
+            onClick={() => openAppRoute('email', `thread/${thread.id}`)}
           >
             <span className={styles.threadTop}>
               <span className={styles.sender}>
@@ -87,7 +88,7 @@ function ThreadScreen() {
   const readEmails = useGameStore((state) => state.game.reading.emails)
   const dispatch = useGameStore((state) => state.dispatch)
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back, openAppRoute } = usePhoneNavigation(caseId ?? '')
   const thread = threadId ? emailsById.get(threadId) : undefined
 
   useEffect(() => {
@@ -112,12 +113,12 @@ function ThreadScreen() {
   }
 
   const openUrl = (url: string) => {
-    navigate(paths.phoneApp(caseId ?? '', 'browser', `browse/${encodeURIComponent(url)}`))
+    openAppRoute('browser', `browse/${encodeURIComponent(url)}`)
   }
 
   return (
     <div className={styles.thread}>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'email', 'inbox'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'email', 'inbox'))}>
         Входящи
       </ScreenBack>
 
@@ -148,9 +149,7 @@ function ThreadScreen() {
                     <li key={attachment.id}>
                       <button
                         type="button"
-                        onClick={() =>
-                          navigate(paths.phoneApp(caseId ?? '', 'files', `doc/${attachment.id}`))
-                        }
+                        onClick={() => openAppRoute('files', `doc/${attachment.id}`)}
                       >
                         {attachment.title}
                       </button>
@@ -183,12 +182,12 @@ function ThreadScreen() {
 
 function MissingScreen() {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.missing}>
       <p className={styles.empty}>Този имейл не е наличен.</p>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'email', 'inbox'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'email', 'inbox'))}>
         Входящи
       </ScreenBack>
     </div>

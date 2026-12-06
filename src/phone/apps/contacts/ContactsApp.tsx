@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
+import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { MarkdownView } from '@/renderers/markdown/MarkdownView'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './ContactsApp.module.css'
@@ -34,7 +35,7 @@ function initials(name: string): string {
 function ContactsScreen() {
   const { characters } = useCaseContent()
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const sorted = [...characters].sort((left, right) => left.name.localeCompare(right.name, 'bg'))
 
   if (sorted.length === 0) {
@@ -50,9 +51,7 @@ function ContactsScreen() {
           key={character.id}
           type="button"
           className={styles.row}
-          onClick={() =>
-            navigate(paths.phoneApp(caseId ?? '', 'contacts', `contact/${character.id}`))
-          }
+          onClick={() => openAppRoute('contacts', `contact/${character.id}`)}
         >
           <span className={styles.avatar} aria-hidden="true">
             {initials(character.name)}
@@ -71,7 +70,7 @@ function ContactScreen() {
   const { characterId } = useParams()
   const { charactersById } = useCaseContent()
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
   const character = characterId ? charactersById.get(characterId) : undefined
 
   if (!character) {
@@ -82,7 +81,7 @@ function ContactScreen() {
 
   return (
     <div className={styles.contact}>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'contacts', 'all'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'contacts', 'all'))}>
         Контакти
       </ScreenBack>
 
@@ -138,12 +137,12 @@ function ContactScreen() {
 
 function MissingScreen() {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.contact}>
       <p className={styles.empty}>Този човек не е наличен.</p>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'contacts', 'all'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'contacts', 'all'))}>
         Контакти
       </ScreenBack>
     </div>

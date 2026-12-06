@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CaseFile } from '@/desk/case-file/CaseFile'
 import { DeskScene } from '@/desk/scene/DeskScene'
+import type { PhoneRouteState } from '@/phone/navigation/usePhoneNavigation'
 import { paths } from '@/app/routes'
 import styles from './DeskScreen.module.css'
 
@@ -28,7 +29,11 @@ export function DeskScreen() {
         <DeskScene
           onOpenPhone={() =>
             navigate(paths.phoneHome(caseId), {
-              state: { phoneDirection: 'open', phoneFrom: 'desk' },
+              state: {
+                phoneDirection: 'open',
+                phoneFrom: 'desk',
+                phoneDepth: 1,
+              } satisfies PhoneRouteState,
             })
           }
           onOpenCaseFile={() => setCaseFileOpen(true)}

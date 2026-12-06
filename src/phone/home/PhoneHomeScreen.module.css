@@ -8,6 +8,7 @@
   overflow-y: auto;
   color: #f4f6fa;
   scrollbar-width: none;
+  outline: none;
 }
 
 .screen::-webkit-scrollbar {

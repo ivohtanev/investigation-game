@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Outlet, useLocation, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useGameStore } from '@/domain/game/store'
 import { getPhoneApp, isPhoneAppAvailable } from '@/phone/apps/registry'
@@ -33,16 +33,29 @@ const M1_LOCK_NOTIFICATIONS: readonly LockNotification[] = [
 export function PhoneShell() {
   const { caseId } = useParams()
   const location = useLocation()
-  const navigate = useNavigate()
   const now = useDeviceClock()
   const [locked, setLocked] = useState(true)
   const unlockedAppIds = useGameStore((state) => state.game.phone.unlockedApps)
 
   const safeCaseId = caseId ?? ''
-  const { goHome, openApp } = usePhoneNavigation(safeCaseId)
+  const { back, goDesk, goHome, openApp, openAppRoute } = usePhoneNavigation(safeCaseId)
   const homePath = paths.phoneHome(safeCaseId)
   const isHome = location.pathname === homePath
   const isApp = !isHome && location.pathname.startsWith(`${paths.phoneRoot(safeCaseId)}/`)
+
+  const handleBack = useCallback(() => {
+    if (locked) {
+      goDesk()
+      return
+    }
+
+    if (isApp) {
+      back(homePath)
+      return
+    }
+
+    setLocked(true)
+  }, [back, goDesk, homePath, isApp, locked])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -50,22 +63,12 @@ export function PhoneShell() {
         return
       }
 
-      if (locked) {
-        navigate(paths.caseDesk(safeCaseId), { replace: true })
-        return
-      }
-
-      if (isApp) {
-        goHome()
-        return
-      }
-
-      setLocked(true)
+      handleBack()
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [goHome, isApp, locked, navigate, safeCaseId])
+  }, [handleBack])
 
   if (!caseId) {
     return null
@@ -84,9 +87,7 @@ export function PhoneShell() {
     }
 
     if (notification.route) {
-      navigate(paths.phoneApp(caseId, app.id, notification.route), {
-        state: { phoneDirection: 'forward', phoneFrom: 'home' },
-      })
+      openAppRoute(app.id, notification.route)
       return
     }
 
@@ -98,13 +99,19 @@ export function PhoneShell() {
       <header className={styles.chrome}>
         <button
           type="button"
-          className={styles.exit}
-          onClick={() => navigate(paths.caseDesk(caseId), { replace: true })}
+          className={`${styles.chromeButton} ${styles.chromeButtonStart}`}
+          onClick={handleBack}
         >
-          <span aria-hidden="true">←</span> Към бюрото
+          <span aria-hidden="true">←</span> Назад
         </button>
         <span className={styles.chromeTitle}>Телефон</span>
-        <span className={styles.chromeStatus}>{locked ? 'Заключен' : 'Активен'}</span>
+        <button
+          type="button"
+          className={`${styles.chromeButton} ${styles.chromeButtonEnd}`}
+          onClick={goDesk}
+        >
+          Към бюрото <span aria-hidden="true">→</span>
+        </button>
       </header>
 
       <div className={styles.deviceWrap}>

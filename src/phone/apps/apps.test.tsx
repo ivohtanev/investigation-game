@@ -129,6 +129,9 @@ describe('phone content apps', () => {
         messageId: 'msg-1',
       })
     })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Входящи' }))
+    expect(await screen.findByText('Материали по случая')).toBeInTheDocument()
   })
 
   it('lists known pages and visits one in the browser', async () => {
@@ -143,6 +146,9 @@ describe('phone content apps', () => {
         pageId: 'page-a',
       })
     })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Начало на браузъра' }))
+    expect(await screen.findByText('Известни адреси')).toBeInTheDocument()
   })
 
   it('opens a photo and toggles zoom', async () => {
