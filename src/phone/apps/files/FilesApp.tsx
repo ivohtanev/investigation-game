@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPE_ORDER } from '@/domain/content/labels'
 import { useGameStore } from '@/domain/game/store'
 import { formatDate } from '@/lib/format'
@@ -63,7 +63,9 @@ function FilesScreen() {
                     {unread && <span className={styles.unreadDot} aria-label="Непрочетено" />}
                     {document.title}
                   </span>
-                  {document.date && <time dateTime={document.date}>{formatDate(document.date)}</time>}
+                  {document.date && (
+                    <time dateTime={document.date}>{formatDate(document.date)}</time>
+                  )}
                 </button>
               )
             })}

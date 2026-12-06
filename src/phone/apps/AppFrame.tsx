@@ -31,13 +31,7 @@ export function AppFrame({ title, children, action }: AppFrameProps) {
   )
 }
 
-export function ScreenBack({
-  children,
-  onClick,
-}: {
-  children: ReactNode
-  onClick: () => void
-}) {
+export function ScreenBack({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button type="button" className={styles.screenBack} onClick={onClick}>
       <span aria-hidden="true">←</span> {children}

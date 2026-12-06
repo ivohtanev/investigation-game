@@ -1,5 +1,5 @@
 import { clsx } from 'clsx'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { DOCUMENT_TYPE_LABELS } from '@/domain/content/labels'
 import type { Document } from '@/domain/content/schemas'
 import { formatDate } from '@/lib/format'

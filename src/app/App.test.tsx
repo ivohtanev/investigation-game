@@ -1,9 +1,16 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGameStore } from '@/domain/game/store'
 import { DEMO_CASE_ID, paths } from './routes'
 import { App } from './App'
+
+// The App shell tests focus on routing and phone navigation. Case content is
+// loaded by the provider in production, so it is replaced with a passthrough.
+vi.mock('@/domain/content/CaseContentProvider', () => ({
+  CaseContentProvider: ({ children }: { children: ReactNode }) => children,
+}))
 
 function renderAt(entry: string) {
   return render(
@@ -42,7 +49,7 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Имейл (заключено)' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Отвори Имейл' })).toBeEnabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Отвори Настройки' }))
 

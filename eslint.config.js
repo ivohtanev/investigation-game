@@ -22,6 +22,16 @@ export default tseslint.config(
         ...globals.es2021,
       },
     },
+    rules: {
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+    },
   },
   {
     files: ['vite.config.ts', 'eslint.config.js'],

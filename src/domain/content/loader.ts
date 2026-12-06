@@ -1,13 +1,12 @@
 import { z } from 'zod'
-import type {
-  CaseManifest,
-  Character,
-  Document,
-  EmailThread,
-  WebPage,
-} from './schemas'
+import type { CaseManifest, Character, Document, EmailThread, WebPage } from './schemas'
 import { caseManifestSchema } from './schemas'
-import { parseCharacterData, parseDocumentSource, parseEmailThreadSource, parseWebPageSource } from './parse'
+import {
+  parseCharacterData,
+  parseDocumentSource,
+  parseEmailThreadSource,
+  parseWebPageSource,
+} from './parse'
 
 /**
  * Case content loader (ARCHITECTURE §14).
@@ -50,7 +49,10 @@ export function caseBaseUrl(caseId: string): string {
   return `${root}/cases/${encodeURIComponent(caseId)}`
 }
 
-export function loadCaseContent(caseId: string, baseUrl = caseBaseUrl(caseId)): Promise<CaseContent> {
+export function loadCaseContent(
+  caseId: string,
+  baseUrl = caseBaseUrl(caseId),
+): Promise<CaseContent> {
   const cacheKey = `${baseUrl}::${caseId}`
   const cached = contentCache.get(cacheKey)
   if (cached) {

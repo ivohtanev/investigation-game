@@ -4,7 +4,7 @@ import Markdown, { type Components } from 'react-markdown'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { evaluateCondition } from '@/domain/content/conditions'
 import { useGameStore } from '@/domain/game/store'
 import styles from './MarkdownView.module.css'
@@ -120,12 +120,7 @@ function MarkdownLink({ href, children, node: _node, ...props }: AnchorProps) {
 
   if (isWebLink && onOpenUrl) {
     return (
-      <button
-        type="button"
-        className={styles.linkButton}
-        onClick={() => onOpenUrl(href)}
-        {...props}
-      >
+      <button type="button" className={styles.linkButton} onClick={() => onOpenUrl(href)}>
         {children}
       </button>
     )
@@ -145,12 +140,7 @@ function MarkdownImage({ src, alt, node: _node, ...props }: ImageProps) {
   return <img {...props} src={resolved} alt={alt ?? ''} loading="lazy" />
 }
 
-function MarkdownEvidence({
-  children,
-  className,
-  node: _node,
-  ...props
-}: AsideProps) {
+function MarkdownEvidence({ children, className, node: _node, ...props }: AsideProps) {
   const title = dataAttribute(props, 'title')
 
   return (
@@ -161,12 +151,7 @@ function MarkdownEvidence({
   )
 }
 
-function MarkdownFigure({
-  children,
-  className,
-  node: _node,
-  ...props
-}: FigureProps) {
+function MarkdownFigure({ children, className, node: _node, ...props }: FigureProps) {
   const { assetUrl } = useCaseContent()
   const src = dataAttribute(props, 'src')
   const caption = dataAttribute(props, 'caption')
@@ -184,12 +169,7 @@ function MarkdownFigure({
   )
 }
 
-function MarkdownDiv({
-  children,
-  className,
-  node: _node,
-  ...props
-}: DivProps) {
+function MarkdownDiv({ children, className, node: _node, ...props }: DivProps) {
   const directive = dataAttribute(props, 'directive')
 
   if (directive === 'redact') {
@@ -222,11 +202,7 @@ function RedactedBlock({ children, className, ...props }: DivProps & { children?
   }
 
   return (
-    <div
-      className={clsx(styles.redacted, className)}
-      aria-label="Скрито до отключване"
-      {...props}
-    >
+    <div className={clsx(styles.redacted, className)} aria-label="Скрито до отключване" {...props}>
       <span aria-hidden="true">{children}</span>
     </div>
   )

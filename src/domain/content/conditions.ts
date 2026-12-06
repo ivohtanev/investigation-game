@@ -9,10 +9,7 @@ import type { Condition } from './schemas'
  * conditional presentation such as `:::redact{until="flag:case-opened"}`.
  * All operators in one condition object are combined with AND.
  */
-export function evaluateCondition(
-  condition: Condition | undefined,
-  state: GameState,
-): boolean {
+export function evaluateCondition(condition: Condition | undefined, state: GameState): boolean {
   if (!condition) {
     return true
   }
@@ -33,13 +30,18 @@ export function evaluateCondition(
     return false
   }
 
-  if (condition.documentRead !== undefined && !state.reading.documents.includes(condition.documentRead)) {
+  if (
+    condition.documentRead !== undefined &&
+    !state.reading.documents.includes(condition.documentRead)
+  ) {
     return false
   }
 
   if (
     condition.emailRead !== undefined &&
-    !state.reading.emails.some((key) => key === condition.emailRead || key.startsWith(`${condition.emailRead}:`))
+    !state.reading.emails.some(
+      (key) => key === condition.emailRead || key.startsWith(`${condition.emailRead}:`),
+    )
   ) {
     return false
   }
@@ -48,7 +50,10 @@ export function evaluateCondition(
     return false
   }
 
-  if (condition.evidence !== undefined && !state.investigation.evidenceIds.includes(condition.evidence)) {
+  if (
+    condition.evidence !== undefined &&
+    !state.investigation.evidenceIds.includes(condition.evidence)
+  ) {
     return false
   }
 

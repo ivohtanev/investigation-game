@@ -189,7 +189,9 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   for (const thread of emails) {
     const file = `emails/${thread.id}.md`
     thread.messages.forEach((message) => {
-      message.attachments?.forEach((id) => checkDocumentReference(file, id, `message ${message.id}`))
+      message.attachments?.forEach((id) =>
+        checkDocumentReference(file, id, `message ${message.id}`),
+      )
     })
   }
 

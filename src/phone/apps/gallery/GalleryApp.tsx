@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
 import { formatDate } from '@/lib/format'
 import { MarkdownView } from '@/renderers/markdown/MarkdownView'
@@ -68,18 +68,15 @@ function PhotoScreen() {
   const dispatch = useGameStore((state) => state.dispatch)
   const { caseId } = useParams()
   const navigate = useNavigate()
-  const [zoomed, setZoomed] = useState(false)
+  const [zoomedId, setZoomedId] = useState<string | undefined>(undefined)
   const photo = documentId ? documentsById.get(documentId) : undefined
+  const zoomed = documentId !== undefined && zoomedId === documentId
 
   useEffect(() => {
     if (photo) {
       dispatch({ type: 'READ_DOCUMENT', documentId: photo.id, source: 'player' })
     }
   }, [dispatch, photo])
-
-  useEffect(() => {
-    setZoomed(false)
-  }, [documentId])
 
   if (!photo) {
     return <MissingScreen />
@@ -94,14 +91,11 @@ function PhotoScreen() {
       <button
         type="button"
         className={zoomed ? `${styles.imageWrap} ${styles.zoomed}` : styles.imageWrap}
-        onClick={() => setZoomed((value) => !value)}
+        onClick={() => setZoomedId(zoomed ? undefined : documentId)}
         aria-label={zoomed ? 'Намали снимката' : 'Увеличи снимката'}
       >
         {photo.coverAsset ? (
-          <img
-            src={assetUrl(photo.coverAsset.path)}
-            alt={photo.coverAsset.alt ?? photo.title}
-          />
+          <img src={assetUrl(photo.coverAsset.path)} alt={photo.coverAsset.alt ?? photo.title} />
         ) : (
           <span className={styles.thumbFallback} aria-hidden="true" />
         )}

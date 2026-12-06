@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { findWebPageByUrl } from '@/domain/content/loader'
 import { useGameStore } from '@/domain/game/store'
 import { WebPageView } from '@/renderers/web/WebPageView'
@@ -30,10 +30,6 @@ function AddressBar({ initialValue }: { initialValue: string }) {
   const { caseId } = useParams()
   const navigate = useNavigate()
   const [value, setValue] = useState(initialValue)
-
-  useEffect(() => {
-    setValue(initialValue)
-  }, [initialValue])
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -70,7 +66,7 @@ function StartScreen() {
 
   return (
     <div className={styles.start}>
-      <AddressBar initialValue="https://" />
+      <AddressBar key="start" initialValue="https://" />
       <p className={styles.sectionLabel}>Известни адреси</p>
 
       {pages.length === 0 ? (
@@ -122,7 +118,7 @@ function PageScreen() {
         Начало на браузъра
       </ScreenBack>
 
-      <AddressBar initialValue={page?.url ?? requestedUrl} />
+      <AddressBar key={page?.url ?? requestedUrl} initialValue={page?.url ?? requestedUrl} />
 
       {page ? (
         <WebPageView page={page} onOpenUrl={openUrl} />

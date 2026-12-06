@@ -6,7 +6,7 @@
  * keep a parallel history stack.
  */
 
-/** Placeholder case used until the Content System (M2) ships a real fixture. */
+/** Demo case shipped with the repository. */
 export const DEMO_CASE_ID = 'perfect-neighbor'
 
 function caseRoot(caseId: string): string {

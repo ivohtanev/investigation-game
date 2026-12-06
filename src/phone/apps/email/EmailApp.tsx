@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import type { EmailThread } from '@/domain/content/schemas'
 import { useGameStore } from '@/domain/game/store'
 import { emailKey } from '@/lib/ids'
@@ -37,7 +37,9 @@ function InboxScreen() {
   const { caseId } = useParams()
   const navigate = useNavigate()
 
-  const sorted = [...emails].sort((left, right) => latestMessageTime(right) - latestMessageTime(left))
+  const sorted = [...emails].sort(
+    (left, right) => latestMessageTime(right) - latestMessageTime(left),
+  )
 
   if (sorted.length === 0) {
     return <p className={styles.empty}>Пощата е празна.</p>
@@ -61,9 +63,7 @@ function InboxScreen() {
             key={thread.id}
             type="button"
             className={styles.threadRow}
-            onClick={() =>
-              navigate(paths.phoneApp(caseId ?? '', 'email', `thread/${thread.id}`))
-            }
+            onClick={() => navigate(paths.phoneApp(caseId ?? '', 'email', `thread/${thread.id}`))}
           >
             <span className={styles.threadTop}>
               <span className={styles.sender}>
@@ -149,9 +149,7 @@ function ThreadScreen() {
                       <button
                         type="button"
                         onClick={() =>
-                          navigate(
-                            paths.phoneApp(caseId ?? '', 'files', `doc/${attachment.id}`),
-                          )
+                          navigate(paths.phoneApp(caseId ?? '', 'files', `doc/${attachment.id}`))
                         }
                       >
                         {attachment.title}

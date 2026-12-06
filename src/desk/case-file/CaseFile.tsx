@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useCaseContent } from '@/domain/content/CaseContentProvider'
+import { useCaseContent } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
 import { PaperDocument } from '@/renderers/paper/PaperDocument'
 import styles from './CaseFile.module.css'
@@ -51,7 +51,12 @@ export function CaseFile({ onClose }: CaseFileProps) {
         }
       }}
     >
-      <section className={styles.dialog} role="dialog" aria-modal="true" aria-label="Папка на случая">
+      <section
+        className={styles.dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Папка на случая"
+      >
         <header className={styles.header}>
           <div>
             <p className={styles.eyebrow}>Папка на случая</p>
