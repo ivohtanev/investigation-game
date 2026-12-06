@@ -1,12 +1,112 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useGameStore } from '@/domain/game/store'
+import { DEMO_CASE_ID, paths } from './routes'
 import { App } from './App'
 
-describe('App shell', () => {
-  it('рендира foundation shell-а', () => {
-    render(<App />)
+function renderAt(entry: string) {
+  return render(
+    <MemoryRouter initialEntries={[entry]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
 
-    expect(screen.getByRole('heading', { name: 'Основата е готова' })).toBeInTheDocument()
-    expect(screen.getByText('engine v0.1.0')).toBeInTheDocument()
+describe('App shell', () => {
+  beforeEach(() => {
+    useGameStore.getState().reset()
+  })
+
+  it('starts at the boot screen and opens the main menu', () => {
+    renderAt(paths.boot)
+
+    expect(screen.getByRole('heading', { name: 'Разследване' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Стартирай' }))
+
+    expect(screen.getByRole('heading', { name: 'Меню' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Нов случай' })).toBeInTheDocument()
+  })
+
+  it('opens the phone from the desk, unlocks and opens a registry app', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    expect(await screen.findByRole('heading', { name: 'Бюро' })).toBeInTheDocument()
+    expect(useGameStore.getState().game.caseId).toBe(DEMO_CASE_ID)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+
+    expect(await screen.findByLabelText('Заключен екран')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
+
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Имейл (заключено)' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори Настройки' }))
+
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+    await waitFor(() => {
+      expect(useGameStore.getState().factLog).toContainEqual({
+        type: 'APP_OPENED',
+        appId: 'settings',
+      })
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Начало' }))
+
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+  })
+
+  it('unlocks the phone with an upward swipe', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+
+    const dragSurface = await screen.findByTestId('lock-drag-surface')
+
+    fireEvent.pointerDown(dragSurface, {
+      button: 0,
+      clientY: 520,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerMove(dragSurface, {
+      clientY: 400,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerUp(dragSurface, {
+      clientY: 400,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+  })
+
+  it('opens a lock-screen notification as a separate action from the swipe', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+
+    const notification = await screen.findByRole('button', {
+      name: /Телефонът е готов/,
+    })
+    fireEvent.click(notification)
+
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+  })
+
+  it('renders a not-found screen for unknown routes', () => {
+    renderAt('/missing')
+
+    expect(screen.getByRole('heading', { name: 'Тази страница не съществува' })).toBeInTheDocument()
   })
 })

@@ -10,10 +10,12 @@ English.
 
 ## Status
 
-**M0 Foundation is complete.** The project builds, lints and tests cleanly.
+**M1 Core UI is complete.** Boot, main menu, the desk placeholder, the phone shell
+with lock/home screens, a responsive device frame and the phone app registry stubs
+are in place. React Router is the single owner of browser history.
 
-Next milestone: **M1 Core UI** — Desk placeholder, Phone Shell, lock/home screen,
-single history owner and app registry stubs.
+Next milestone: **M2 Content** — document/email/web renderers, the demo case fixture
+and minimal Email/Browser/Gallery/Files apps.
 
 ## Getting started
 
@@ -35,6 +37,10 @@ Useful commands:
 
 ## Architecture notes
 
+- Browser history has a single owner: React Router. Phone navigation only builds
+  routes and carries ephemeral direction state, never a parallel history stack.
+- Phone lock state belongs to the phone session; app availability comes from the
+  app registry plus `game.phone.unlockedApps` (story unlocks arrive in M3).
 - `ADD_EVIDENCE.origin` is used instead of `source` to avoid a collision with the
   command envelope's `source` field.
 - `mailbox.receivedThreads` in `GameState`/`SaveGame` tracks emails received through
@@ -46,7 +52,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture and
 ## Project structure
 
 ```text
-src/app             Application shell and error boundary
+src/app             Application shell, routes and error boundary
+src/modes           Boot, menu and desk mode screens
+src/phone           Device shell, lock/home screens, navigation and app registry
+src/desk            Desk scene composition
 src/domain/game     Commands, facts, effects, processor and Zustand store
 src/domain/content  Zod schemas for declarative case content
 src/lib             Shared utilities (ids, clock, assert, event log, versions)

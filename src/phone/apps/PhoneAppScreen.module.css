@@ -1,0 +1,55 @@
+.message {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: #f4f6fa;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.message h1 {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+
+.message p:not(.eyebrow) {
+  max-width: 15rem;
+  color: rgba(244, 246, 250, 0.66);
+  font-size: 0.82rem;
+}
+
+.action {
+  margin-top: var(--space-2);
+  padding: 0.5rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.4);
+  color: #f4f6fa;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.action:hover {
+  border-color: rgba(214, 167, 86, 0.55);
+}
+
+.loading {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: rgba(244, 246, 250, 0.65);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

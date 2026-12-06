@@ -1,0 +1,357 @@
+.stage {
+  position: relative;
+  width: min(100%, 1120px);
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #0a0907;
+  box-shadow: var(--shadow-soft);
+  isolation: isolate;
+}
+
+.wall {
+  position: absolute;
+  inset: 0 0 26%;
+  background:
+    radial-gradient(circle at 50% 72%, rgba(214, 167, 86, 0.11), transparent 32rem),
+    linear-gradient(180deg, #1b1a18 0%, #24211c 100%);
+}
+
+.wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.018) 0 1px,
+    transparent 1px 72px
+  );
+}
+
+.surface {
+  position: absolute;
+  inset: 74% 0 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.4), transparent 18%),
+    repeating-linear-gradient(92deg, #2b2119 0 48px, #30251c 48px 96px, #291f17 96px 142px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.surface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 226, 178, 0.12), transparent 55%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.2), transparent 20% 80%, rgba(0, 0, 0, 0.2));
+}
+
+.board {
+  position: absolute;
+  top: 8%;
+  left: 7%;
+  width: 27%;
+  height: 34%;
+  border: 10px solid #4a3523;
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(0, 0, 0, 0.18) 0 2px, transparent 3px),
+    repeating-linear-gradient(45deg, #7a5b3b 0 3px, #745637 3px 7px);
+  box-shadow:
+    0 18px 30px rgba(0, 0, 0, 0.4),
+    inset 0 0 24px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1.5deg);
+}
+
+.boardPin {
+  position: absolute;
+  top: 18%;
+  left: 18%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #c75b4e;
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.4);
+}
+
+.boardNote {
+  position: absolute;
+  top: 24%;
+  left: 12%;
+  width: 38%;
+  height: 28%;
+  rotate: -4deg;
+  background: #d7d0bc;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35);
+}
+
+.boardThread {
+  position: absolute;
+  top: 32%;
+  left: 24%;
+  width: 52%;
+  height: 1px;
+  rotate: 21deg;
+  background: rgba(196, 70, 58, 0.72);
+  box-shadow: 0 0 4px rgba(196, 70, 58, 0.3);
+}
+
+.object {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.object:disabled {
+  cursor: not-allowed;
+  opacity: 0.82;
+}
+
+.objectLabel {
+  padding: 0.18rem 0.55rem;
+  border: 1px solid rgba(231, 233, 238, 0.09);
+  border-radius: 999px;
+  background: rgba(11, 13, 17, 0.62);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.folder {
+  top: 64%;
+  left: 13%;
+  width: 17%;
+  min-width: 72px;
+}
+
+.folderSheet {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 3px;
+  background: linear-gradient(140deg, rgba(0, 0, 0, 0.16), transparent 45%), #a98b52;
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.38),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transform: rotate(-5deg);
+}
+
+.folderSheet::before {
+  content: '';
+  position: absolute;
+  top: -7%;
+  left: 5%;
+  width: 42%;
+  height: 12%;
+  border-radius: 3px 3px 0 0;
+  background: #b8995e;
+}
+
+.photos {
+  top: 68%;
+  right: 7%;
+  width: 14%;
+  min-width: 64px;
+}
+
+.photoStack {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 4px solid #e7e1d4;
+  background: linear-gradient(145deg, #69655d, #2f2c28);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.42);
+  transform: rotate(4deg);
+}
+
+.photoStack::before,
+.photoStack::after {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border: 3px solid rgba(231, 225, 212, 0.9);
+  transform: translate(12%, 9%) rotate(-7deg);
+}
+
+.photoStack::after {
+  transform: translate(-8%, 5%) rotate(6deg);
+}
+
+.notebook {
+  top: 48%;
+  right: 17%;
+  width: 13%;
+  min-width: 64px;
+}
+
+.notebookCover {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-left: 5px solid #1f1a15;
+  border-radius: 3px 5px 5px 3px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 14px, rgba(255, 255, 255, 0.04) 14px 15px),
+    #3c342b;
+  box-shadow:
+    8px 10px 18px rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transform: rotate(6deg);
+}
+
+.boardHotspot {
+  top: 31%;
+  left: 17.5%;
+}
+
+.phoneHotspot {
+  position: absolute;
+  z-index: 5;
+  top: 45%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  translate: -50% 0;
+  cursor: pointer;
+}
+
+.phoneGlow {
+  position: absolute;
+  inset: -22% -55%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(214, 167, 86, 0.2), transparent 65%);
+  opacity: 0.65;
+  transition: opacity 180ms ease;
+}
+
+.phoneHotspot:hover .phoneGlow,
+.phoneHotspot:focus-visible .phoneGlow {
+  opacity: 1;
+}
+
+.phone {
+  position: relative;
+  width: clamp(64px, 7.5vw, 94px);
+  aspect-ratio: 9 / 19.5;
+  padding: 5px;
+  border: 2px solid #3c3a36;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #252525, #0f0f0f);
+  box-shadow:
+    0 24px 30px rgba(0, 0, 0, 0.58),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  transition: transform 180ms ease;
+}
+
+.phoneHotspot:hover .phone {
+  transform: translateY(-4px) rotate(-1deg);
+}
+
+.phoneScreen {
+  position: relative;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 13px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(214, 167, 86, 0.2), transparent 54%),
+    linear-gradient(180deg, #18212b, #0c1015);
+}
+
+.phoneTime {
+  font-family: var(--font-mono);
+  font-size: clamp(0.5rem, 0.85vw, 0.7rem);
+  color: rgba(231, 233, 238, 0.78);
+}
+
+.phoneNotification {
+  position: absolute;
+  right: 14%;
+  bottom: 14%;
+  left: 14%;
+  height: 13%;
+  border-radius: 3px;
+  background: rgba(231, 233, 238, 0.16);
+}
+
+.phoneLabel {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgba(214, 167, 86, 0.32);
+  border-radius: 999px;
+  background: rgba(11, 13, 17, 0.7);
+  color: var(--color-accent-strong);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .stage {
+    width: 100%;
+    min-height: calc(100svh - 3rem);
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .wall {
+    inset: 0 0 32%;
+  }
+
+  .surface {
+    inset: 68% 0 0;
+  }
+
+  .board {
+    top: 8%;
+    left: 6%;
+    width: 44%;
+    height: 27%;
+  }
+
+  .folder {
+    top: 53%;
+    left: 7%;
+    width: 24%;
+  }
+
+  .photos {
+    top: 57%;
+    right: 6%;
+    width: 21%;
+  }
+
+  .notebook {
+    top: 39%;
+    right: 14%;
+    width: 18%;
+  }
+
+  .boardHotspot {
+    top: 28%;
+    left: 19%;
+  }
+
+  .phoneHotspot {
+    top: 44%;
+  }
+
+  .objectLabel {
+    font-size: 0.55rem;
+  }
+}

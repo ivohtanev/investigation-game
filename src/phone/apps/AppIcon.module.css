@@ -1,0 +1,40 @@
+.icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 24%;
+  color: #fff;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.icon svg {
+  width: 62%;
+  height: 62%;
+}
+
+.email {
+  background: linear-gradient(145deg, #3f7bd9, #22509c);
+}
+
+.browser {
+  background: linear-gradient(145deg, #39a5a0, #1b6c72);
+}
+
+.gallery {
+  background: linear-gradient(145deg, #d17b51, #9b4435);
+}
+
+.files {
+  background: linear-gradient(145deg, #b5964f, #7d652f);
+}
+
+.contacts {
+  background: linear-gradient(145deg, #7f72bd, #51448c);
+}
+
+.settings {
+  background: linear-gradient(145deg, #6d7683, #3f4651);
+}
