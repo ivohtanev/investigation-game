@@ -3,6 +3,10 @@
     {
       "id": "intro",
       "kind": "intro",
+      "background": {
+        "path": "media/intro-desk.svg",
+        "alt": "Бюро на специален агент"
+      },
       "steps": [
         {
           "type": "say",
@@ -14,6 +18,15 @@
           "type": "say",
           "style": "narration",
           "text": "Вечерта на 2 юни Аяна Джейд Колман е простреляна пред вратата на съседката си. Вивиан Марш твърди, че се е защитавала."
+        },
+        {
+          "type": "show",
+          "asset": {
+            "path": "media/photo-door.svg",
+            "alt": "Входната врата на апартамент 4Б със следи от изстрели"
+          },
+          "transition": "fade",
+          "holdMs": 4500
         },
         {
           "type": "say",

@@ -6,6 +6,7 @@ import type { StoryEffect } from '@/domain/content/storySchemas'
 import { effectToCommand, isNavigationEffect } from '@/domain/game/processor'
 import { useGameStore } from '@/domain/game/store'
 import { choiceOptions, remainingEffects, toGameEffect } from './interpreter'
+import { useSceneAnimation } from './useSceneAnimation'
 import styles from './StoryOverlay.module.css'
 
 /**
@@ -120,6 +121,8 @@ export function StoryOverlay() {
     dialogRef.current?.focus({ preventScroll: true })
   }, [stepKey])
 
+  useSceneAnimation(dialogRef, stepKey, step)
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -169,6 +172,7 @@ export function StoryOverlay() {
         {scene.background && (
           <img
             className={styles.background}
+            data-scene-background
             src={assetUrl(scene.background.path)}
             alt={scene.background.alt ?? ''}
           />
@@ -185,10 +189,21 @@ export function StoryOverlay() {
           </button>
         </header>
 
-        <div className={styles.content} aria-live="polite">
+        <div className={styles.content} data-scene-content aria-live="polite">
           {step.type === 'say' && (
             <div className={styles.say}>
-              {speaker && <p className={styles.speaker}>{speaker.name}</p>}
+              {speaker && (
+                <div className={styles.speakerRow} data-scene-speaker>
+                  {speaker.portrait && (
+                    <img
+                      className={styles.speakerPortrait}
+                      src={assetUrl(speaker.portrait.path)}
+                      alt=""
+                    />
+                  )}
+                  <p className={styles.speaker}>{speaker.name}</p>
+                </div>
+              )}
               <p className={step.style === 'narration' ? styles.narration : styles.text}>
                 {step.text}
               </p>
@@ -197,6 +212,7 @@ export function StoryOverlay() {
 
           {step.type === 'show' && (
             <figure
+              data-scene-figure
               className={`${styles.figure} ${
                 step.transition === 'slide'
                   ? styles.slide
@@ -217,6 +233,7 @@ export function StoryOverlay() {
                   key={option.id}
                   type="button"
                   className={styles.choice}
+                  data-scene-choice
                   onClick={() => choose(option.id, option.effects)}
                 >
                   {option.text}

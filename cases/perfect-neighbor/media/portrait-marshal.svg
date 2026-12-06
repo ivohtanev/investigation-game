@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title desc">
+  <title id="title">Портрет на Агент Маршал</title>
+  <desc id="desc">Стилизиран портрет на агент в тъмен костюм.</desc>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#2b3442" />
+      <stop offset="100%" stop-color="#10141b" />
+    </radialGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2a3340" />
+      <stop offset="100%" stop-color="#161c25" />
+    </linearGradient>
+  </defs>
+  <circle cx="200" cy="200" r="200" fill="url(#bg)" />
+  <circle cx="200" cy="200" r="184" fill="none" stroke="#d6a756" stroke-opacity="0.25" stroke-width="2" />
+
+  <path d="M80 400 Q90 300 160 280 L240 280 Q310 300 320 400 Z" fill="url(#coat)" />
+  <path d="M160 280 L200 360 L240 280 L220 400 L180 400 Z" fill="#0e1218" />
+  <path d="M186 330 L200 360 L214 330 L206 400 L194 400 Z" fill="#8a2f2f" opacity="0.75" />
+
+  <rect x="176" y="238" width="48" height="58" rx="18" fill="#b98a68" />
+  <ellipse cx="200" cy="196" rx="62" ry="74" fill="#c99a75" />
+  <path d="M138 190 Q140 110 200 108 Q260 110 262 190 Q250 150 200 146 Q150 150 138 190 Z" fill="#2c2622" />
+  <path d="M138 190 Q136 210 144 226 L152 196 Z" fill="#2c2622" />
+  <path d="M262 190 Q264 210 256 226 L248 196 Z" fill="#2c2622" />
+
+  <g fill="none" stroke="#1a2029" stroke-width="4">
+    <rect x="154" y="178" width="38" height="26" rx="8" />
+    <rect x="208" y="178" width="38" height="26" rx="8" />
+    <path d="M192 190 L208 190" />
+  </g>
+  <g fill="#141a22">
+    <circle cx="173" cy="191" r="4" />
+    <circle cx="227" cy="191" r="4" />
+  </g>
+  <path d="M200 202 L194 220 L206 220 Z" fill="#b07f5e" />
+  <path d="M182 238 Q200 248 218 238" stroke="#8a5d45" stroke-width="3" fill="none" stroke-linecap="round" />
+</svg>

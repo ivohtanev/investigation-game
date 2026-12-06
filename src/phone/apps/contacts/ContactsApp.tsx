@@ -33,7 +33,7 @@ function initials(name: string): string {
 }
 
 function ContactsScreen() {
-  const { characters } = useCaseContent()
+  const { characters, assetUrl } = useCaseContent()
   const { caseId } = useParams()
   const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const sorted = [...characters].sort((left, right) => left.name.localeCompare(right.name, 'bg'))
@@ -54,7 +54,11 @@ function ContactsScreen() {
           onClick={() => openAppRoute('contacts', `contact/${character.id}`)}
         >
           <span className={styles.avatar} aria-hidden="true">
-            {initials(character.name)}
+            {character.portrait ? (
+              <img className={styles.avatarImage} src={assetUrl(character.portrait.path)} alt="" />
+            ) : (
+              initials(character.name)
+            )}
           </span>
           <span className={styles.rowText}>
             <span className={styles.name}>{character.name}</span>
@@ -68,7 +72,7 @@ function ContactsScreen() {
 
 function ContactScreen() {
   const { characterId } = useParams()
-  const { charactersById } = useCaseContent()
+  const { charactersById, assetUrl } = useCaseContent()
   const { caseId } = useParams()
   const { back } = usePhoneNavigation(caseId ?? '')
   const character = characterId ? charactersById.get(characterId) : undefined
@@ -87,7 +91,11 @@ function ContactScreen() {
 
       <header className={styles.header}>
         <span className={styles.avatarLarge} aria-hidden="true">
-          {initials(character.name)}
+          {character.portrait ? (
+            <img className={styles.avatarImage} src={assetUrl(character.portrait.path)} alt="" />
+          ) : (
+            initials(character.name)
+          )}
         </span>
         <h1 className={styles.contactName}>{character.name}</h1>
         <p className={styles.contactRole}>{character.role}</p>

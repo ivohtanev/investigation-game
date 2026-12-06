@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+  <title id="title">Бюро на специален агент</title>
+  <desc id="desc">Тъмно бюро с лампа, папка на случая и телефон, осветени от топла светлина.</desc>
+  <defs>
+    <radialGradient id="lamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f0c374" stop-opacity="0.55" />
+      <stop offset="55%" stop-color="#d6a756" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#d6a756" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141821" />
+      <stop offset="100%" stop-color="#0a0c10" />
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a2c1e" />
+      <stop offset="100%" stop-color="#1c140d" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#wall)" />
+  <rect x="0" y="520" width="1200" height="280" fill="url(#desk)" />
+
+  <g opacity="0.5">
+    <rect x="80" y="80" width="260" height="340" rx="10" fill="#0c1017" stroke="#232a36" stroke-width="4" />
+    <rect x="110" y="120" width="200" height="260" fill="#0a1520" />
+    <circle cx="250" cy="180" r="34" fill="#c9d3e2" opacity="0.18" />
+    <path d="M110 330 L180 250 L240 300 L310 220 L310 380 L110 380 Z" fill="#13202c" />
+  </g>
+
+  <g opacity="0.55">
+    <rect x="860" y="120" width="280" height="220" rx="8" fill="#10141b" stroke="#232a36" stroke-width="4" />
+    <rect x="890" y="150" width="220" height="160" fill="#0d1117" />
+    <path d="M920 280 L980 210 L1030 250 L1090 180" stroke="#d6a756" stroke-width="3" fill="none" opacity="0.5" />
+    <circle cx="980" cy="210" r="6" fill="#d6a756" opacity="0.7" />
+    <circle cx="1030" cy="250" r="6" fill="#d6a756" opacity="0.7" />
+    <circle cx="1090" cy="180" r="6" fill="#d6a756" opacity="0.7" />
+  </g>
+
+  <ellipse cx="360" cy="420" rx="360" ry="300" fill="url(#lamp)" />
+
+  <g>
+    <path d="M320 520 L300 380 L420 380 L400 520 Z" fill="#2a2018" />
+    <path d="M280 360 Q360 300 440 360 L420 390 L300 390 Z" fill="#3c2f22" />
+    <ellipse cx="360" cy="392" rx="62" ry="12" fill="#f0c374" opacity="0.55" />
+    <rect x="352" y="420" width="16" height="110" fill="#241b13" />
+    <ellipse cx="360" cy="532" rx="64" ry="12" fill="#1a130d" />
+  </g>
+
+  <g transform="translate(470 500) rotate(-4)">
+    <rect x="0" y="0" width="300" height="200" rx="8" fill="#b98b4f" />
+    <rect x="18" y="16" width="264" height="168" rx="5" fill="#d9b477" />
+    <rect x="40" y="40" width="150" height="10" rx="4" fill="#7a5a2e" />
+    <rect x="40" y="62" width="210" height="8" rx="4" fill="#92703d" opacity="0.8" />
+    <rect x="40" y="80" width="180" height="8" rx="4" fill="#92703d" opacity="0.6" />
+    <rect x="40" y="120" width="90" height="36" rx="4" fill="#b23b3b" opacity="0.7" />
+    <text x="58" y="144" font-family="sans-serif" font-size="16" font-weight="bold" fill="#f4e6cf">4Б</text>
+  </g>
+
+  <g transform="translate(800 520) rotate(6)">
+    <rect x="0" y="0" width="130" height="220" rx="18" fill="#101319" stroke="#2b323d" stroke-width="5" />
+    <rect x="10" y="18" width="110" height="180" rx="10" fill="#0b0e13" />
+    <circle cx="65" cy="206" r="6" fill="#2b323d" />
+    <rect x="26" y="40" width="78" height="8" rx="4" fill="#3a4452" />
+    <rect x="26" y="58" width="54" height="6" rx="3" fill="#2a3340" />
+  </g>
+
+  <g opacity="0.8">
+    <rect x="640" y="560" width="180" height="8" rx="4" fill="#d6a756" opacity="0.18" />
+    <rect x="660" y="580" width="140" height="6" rx="3" fill="#d6a756" opacity="0.12" />
+  </g>
+</svg>

@@ -4,9 +4,9 @@
 
 - M1 Core UI: complete and merged.
 - M2 Content: complete and merged (PR #2).
-- M3 Story: in progress on `feature/m3-story-system` (stacked on navigation PR #3).
+- M3 Story: in progress on `feature/m3-story-system` (PR #4, base `main`).
 - Quality gates pass: `case:validate`, `typecheck`, `lint`, `format:check`,
-  `test` (71 tests) and `build`.
+  `test` (75 tests) and `build`.
 
 ## M3 delivered
 
@@ -17,19 +17,23 @@
   completion from `completeWhen`.
 - `StoryProvider`: installs rules per case and auto-starts the intro scene.
 - `StoryOverlay` presenter: `say`, `show`, `wait`, `setFlag`, `effect` and
-  `choice` steps, skip with confirmation, reduced-motion CSS.
+  `choice` steps, skip with confirmation, speaker portraits.
+- Animation Controller: GSAP timelines for scene content, figures, choices and
+  speakers, skipped under `prefers-reduced-motion`.
+- `StoryToasts`: story notifications outside Game State, auto-dismiss.
+- `NavigationController`: executes navigation intents emitted by story effects.
 - `ObjectiveTracker` on the desk.
 - Story-driven app unlocks: content apps start locked and the intro unlocks them.
-- Demo case story: intro scene, 2 objectives and 2 triggers.
+- Demo case story: intro scene with background and photo step, 2 objectives,
+  2 triggers; intro desk SVG and Marshal portrait.
 
 ## Remaining
 
-- Animation Controller is CSS-only; there is no GSAP timeline layer yet.
-- Story notifications are processed but not displayed in the phone UI.
-- Navigation intents from triggers are not executed globally (scene effects do
-  navigate).
 - Scene cursor save/replay arrives with Persistence (M5).
+- The intro does not yet auto-navigate to the desk after its last step.
+- Phone notification badge and deep links from story notifications are not
+  wired into the lock screen yet.
 
 ## Next
 
-- Review the M3 PR, then finish the remaining Story items.
+- Review PR #4, then close the remaining Story items.

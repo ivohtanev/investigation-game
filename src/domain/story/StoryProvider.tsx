@@ -3,6 +3,7 @@ import { useCaseContent } from '@/domain/content/useCaseContent'
 import { setGameRules, useGameStore } from '@/domain/game/store'
 import { buildStoryRules } from './rules'
 import { StoryOverlay } from './StoryOverlay'
+import { StoryToasts } from './StoryToasts'
 
 /**
  * Connects case story content to the game engine and presents the active
@@ -40,6 +41,7 @@ export function StoryProvider({ children }: PropsWithChildren) {
     <>
       {children}
       {story && <StoryOverlay />}
+      <StoryToasts />
     </>
   )
 }
