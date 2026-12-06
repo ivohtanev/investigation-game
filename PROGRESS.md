@@ -3,7 +3,7 @@
 ## Status
 
 - M1 Core UI: complete and merged.
-- M2 Content: complete on `m2-content-SubQ-continue`.
+- M2 Content: complete on `m2-content-SubQ-continue`; PR #2 is open.
 - All quality gates pass: `case:validate`, `typecheck`, `lint`, `format:check`,
   `test` (55 tests) and `build`.
 
