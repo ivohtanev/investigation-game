@@ -2,14 +2,21 @@
 
 ## Status
 
-- M0 Foundation complete (commit `bc588c2`).
-- README documents the two M0 architecture clarifications.
-- Verification: `npm run typecheck`, `npm run lint`, `npm test` (30 tests), `npm run build` pass.
+- M1 Core UI implemented.
+- Boot, main menu, desk placeholder, phone shell, lock/home screens, responsive
+  device frame and app registry stubs are wired.
+- React Router is the single browser-history owner; phone navigation is ephemeral.
+- Phone app availability comes from the registry plus `game.phone.unlockedApps`.
+- `START_CASE` is dispatched from the case route; app opens emit `RECORD_APP_OPEN`.
+- Verification: `npm run typecheck`, `npm run lint`, `npm run format:check`,
+  `npm test` (39 tests), `npm run build` pass.
 
 ## Next
 
-- M1 Core UI: Desk placeholder, Phone Shell, lock/home, single history owner, app registry stubs.
+- M2 Content: document/email/web renderers, demo case fixture, minimal Email,
+  Browser, Gallery and Files apps.
 
 ## Known issues
 
-- None.
+- The demo case has no content yet; desk hotspots other than the phone are disabled.
+- Story-driven app unlocks arrive in M3.
