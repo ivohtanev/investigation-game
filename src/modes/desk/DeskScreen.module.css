@@ -1,7 +1,7 @@
 .screen {
   min-height: 100svh;
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   background:
     radial-gradient(circle at 50% 0%, rgba(214, 167, 86, 0.07), transparent 36rem), #0b0d11;
 }

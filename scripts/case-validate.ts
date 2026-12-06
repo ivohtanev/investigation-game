@@ -14,6 +14,9 @@ if (result.issues.length > 0) {
 } else {
   console.log(
     `✓ ${caseId}: ${result.documents.length} documents, ${result.emails.length} threads, ` +
-      `${result.pages.length} pages, ${result.characters.length} characters`,
+      `${result.pages.length} pages, ${result.characters.length} characters, ` +
+      `${result.story?.scenes.length ?? 0} scenes, ` +
+      `${result.story?.objectives.length ?? 0} objectives, ` +
+      `${result.story?.triggers.length ?? 0} triggers`,
   )
 }

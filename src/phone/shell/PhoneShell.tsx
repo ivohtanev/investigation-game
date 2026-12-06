@@ -36,6 +36,7 @@ export function PhoneShell() {
   const now = useDeviceClock()
   const [locked, setLocked] = useState(true)
   const unlockedAppIds = useGameStore((state) => state.game.phone.unlockedApps)
+  const storySceneActive = useGameStore((state) => Boolean(state.game.story.scene))
 
   const safeCaseId = caseId ?? ''
   const { back, goDesk, goHome, openApp, openAppRoute } = usePhoneNavigation(safeCaseId)
@@ -59,7 +60,7 @@ export function PhoneShell() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') {
+      if (event.key !== 'Escape' || storySceneActive) {
         return
       }
 
@@ -68,7 +69,7 @@ export function PhoneShell() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [handleBack])
+  }, [handleBack, storySceneActive])
 
   if (!caseId) {
     return null
