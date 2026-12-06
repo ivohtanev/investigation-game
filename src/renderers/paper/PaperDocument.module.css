@@ -1,0 +1,90 @@
+.paper {
+  --paper-bg: #e9e2d2;
+  --paper-ink: #1e1b16;
+  --paper-muted: #5e5648;
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.15rem, 3vw, 2rem);
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 2px 2px 6px 2px;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.18), transparent 42%),
+    repeating-linear-gradient(0deg, transparent 0 26px, rgba(92, 74, 46, 0.035) 26px 27px),
+    var(--paper-bg);
+  color: var(--paper-ink);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.header {
+  display: grid;
+  gap: 0.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(30, 27, 22, 0.18);
+}
+
+.type {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+}
+
+.title {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: var(--paper-muted);
+}
+
+.cover {
+  margin: 0;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  max-height: 20rem;
+  object-fit: cover;
+  border: 1px solid rgba(0, 0, 0, 0.18);
+  filter: saturate(0.82) contrast(1.02);
+}
+
+.attachments {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(30, 27, 22, 0.18);
+  font-size: 0.82rem;
+}
+
+.attachmentsTitle {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--paper-muted);
+}
+
+.attachments ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.attachmentButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  cursor: pointer;
+}

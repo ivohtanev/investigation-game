@@ -2,14 +2,14 @@ import styles from './DeskScene.module.css'
 
 type DeskSceneProps = {
   onOpenPhone: () => void
+  onOpenCaseFile: () => void
 }
 
 /**
- * Minimal physical desk for M1. Only the phone is interactive; the remaining
- * hotspots become available in later milestones (case file M2, board M4,
- * notebook M3, photos M2).
+ * Minimal physical desk for M1. The phone and the case folder are interactive;
+ * board, notebook and photo hotspots arrive in later milestones.
  */
-export function DeskScene({ onOpenPhone }: DeskSceneProps) {
+export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
   return (
     <section className={styles.stage} aria-label="Бюро">
       <div className={styles.wall} aria-hidden="true" />
@@ -23,8 +23,7 @@ export function DeskScene({ onOpenPhone }: DeskSceneProps) {
       <button
         type="button"
         className={`${styles.object} ${styles.folder}`}
-        disabled
-        title="Папката на случая идва в следващ етап"
+        onClick={onOpenCaseFile}
       >
         <span className={styles.folderSheet} aria-hidden="true" />
         <span className={styles.objectLabel}>Папка</span>

@@ -1,0 +1,132 @@
+.start,
+.pageView {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 100%;
+  padding: 0.8rem 0.8rem 1.6rem;
+}
+
+.addressForm {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.addressInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(9, 12, 18, 0.5);
+  color: #f4f6fa;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+}
+
+.addressInput:focus-visible {
+  border-color: rgba(214, 167, 86, 0.6);
+  outline: none;
+}
+
+.goButton {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid rgba(214, 167, 86, 0.42);
+  border-radius: 999px;
+  background: rgba(214, 167, 86, 0.12);
+  color: var(--color-accent-strong);
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.sectionLabel {
+  margin-top: 0.2rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(244, 246, 250, 0.45);
+}
+
+.pageList {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.pageCard {
+  display: grid;
+  gap: 0.18rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  background: rgba(9, 12, 18, 0.4);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pageCard:hover {
+  border-color: rgba(214, 167, 86, 0.4);
+}
+
+.pageSite {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.pageTitle {
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+
+.pageUrl {
+  overflow: hidden;
+  color: rgba(244, 246, 250, 0.45);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pageView > article {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.notFound {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1.2rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-md);
+  background: rgba(9, 12, 18, 0.4);
+}
+
+.notFoundCode {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  color: var(--color-accent);
+}
+
+.notFound h1 {
+  font-size: 1rem;
+}
+
+.notFoundHint {
+  color: rgba(244, 246, 250, 0.55);
+  font-size: 0.7rem;
+}
+
+.empty {
+  color: rgba(244, 246, 250, 0.55);
+  font-size: 0.75rem;
+}
+
+.empty code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}

@@ -1,0 +1,16 @@
+{
+  "manifestSchemaVersion": 1,
+  "contentSchemaVersion": 1,
+  "id": "perfect-neighbor",
+  "title": "Перфектната съседка",
+  "version": "0.2.0",
+  "engine": ">=0.1.0 <1.0.0",
+  "description": "Демонстрационен случай за Content System. Разследване на смъртта на А. Дж. Колман.",
+  "authors": ["Investigation Game"],
+  "defaultLocale": "bg",
+  "locales": ["bg"],
+  "entry": {
+    "introSceneId": "intro",
+    "deskId": "desk"
+  }
+}
