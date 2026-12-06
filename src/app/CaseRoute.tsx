@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Outlet, useParams } from 'react-router-dom'
 import { CaseContentProvider } from '@/domain/content/CaseContentProvider'
 import { useGameStore } from '@/domain/game/store'
+import { StoryProvider } from '@/domain/story/StoryProvider'
 import styles from './App.module.css'
 import { paths } from './routes'
 
@@ -36,7 +37,9 @@ export function CaseRoute() {
 
   return (
     <CaseContentProvider caseId={caseId}>
-      <Outlet />
+      <StoryProvider>
+        <Outlet />
+      </StoryProvider>
     </CaseContentProvider>
   )
 }

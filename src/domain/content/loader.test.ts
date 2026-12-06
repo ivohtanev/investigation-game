@@ -22,6 +22,7 @@ const index = {
   emails: ['thread-a'],
   pages: ['page-a'],
   characters: ['char-a'],
+  story: true,
 }
 
 const files: Record<string, string> = {
@@ -69,6 +70,17 @@ const files: Record<string, string> = {
     role: 'Свидетел',
     bio: 'Описание.',
   }),
+  '/cases/demo/story/story.json': JSON.stringify({
+    scenes: [
+      {
+        id: 'intro',
+        kind: 'intro',
+        steps: [{ type: 'say', text: 'Начало.' }],
+      },
+    ],
+    objectives: [],
+    triggers: [],
+  }),
 }
 
 function stubFetch() {
@@ -106,6 +118,8 @@ describe('loadCaseContent', () => {
     expect(content.emailsById.get('thread-a')?.messages).toHaveLength(1)
     expect(content.pagesById.get('page-a')?.url).toBe('https://example.com/news')
     expect(content.charactersById.get('char-a')?.name).toBe('Герой')
+    expect(content.story?.scenes).toHaveLength(1)
+    expect(content.scenesById.get('intro')?.steps[0]).toEqual({ type: 'say', text: 'Начало.' })
     expect(content.assetUrl('media/photo.svg')).toBe('/cases/demo/media/photo.svg')
   })
 

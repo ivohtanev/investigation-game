@@ -95,6 +95,7 @@ const content: CaseContent = {
   emailsById: new Map([[thread.id, thread]]),
   pagesById: new Map([[page.id, page]]),
   charactersById: new Map([[character.id, character]]),
+  scenesById: new Map(),
   assetUrl: (path: string) => `/cases/demo/${path}`,
 }
 

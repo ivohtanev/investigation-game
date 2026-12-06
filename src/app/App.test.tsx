@@ -12,6 +12,14 @@ vi.mock('@/domain/content/CaseContentProvider', () => ({
   CaseContentProvider: ({ children }: { children: ReactNode }) => children,
 }))
 
+// Story rules and the intro overlay are covered by dedicated story tests.
+vi.mock('@/domain/story/StoryProvider', () => ({
+  StoryProvider: ({ children }: { children: ReactNode }) => children,
+}))
+vi.mock('@/domain/story/ObjectiveTracker', () => ({
+  ObjectiveTracker: () => null,
+}))
+
 function BrowserBackProbe() {
   const navigate = useNavigate()
   return (
@@ -59,7 +67,7 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Отвори Имейл' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Имейл (заключено)' })).toBeDisabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Отвори Настройки' }))
 

@@ -7,6 +7,7 @@ import {
   parseEmailThreadSource,
   parseWebPageSource,
 } from './parse'
+import { storyBundleSchema, type Scene, type StoryBundle } from './storySchemas'
 
 /**
  * Case content loader (ARCHITECTURE §14).
@@ -23,6 +24,7 @@ const indexSchema = z.object({
   emails: z.array(z.string().min(1)),
   pages: z.array(z.string().min(1)),
   characters: z.array(z.string().min(1)),
+  story: z.boolean().optional(),
 })
 
 export type CaseIndex = z.infer<typeof indexSchema>
@@ -35,10 +37,12 @@ export type CaseContent = {
   emails: readonly EmailThread[]
   pages: readonly WebPage[]
   characters: readonly Character[]
+  story?: StoryBundle
   documentsById: ReadonlyMap<string, Document>
   emailsById: ReadonlyMap<string, EmailThread>
   pagesById: ReadonlyMap<string, WebPage>
   charactersById: ReadonlyMap<string, Character>
+  scenesById: ReadonlyMap<string, Scene>
   assetUrl: (path: string) => string
 }
 
@@ -122,6 +126,9 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
   ])
 
   const manifest = caseManifestSchema.parse(manifestData)
+  const story = index.story
+    ? storyBundleSchema.parse(await fetchJson(`${baseUrl}/story/story.json`))
+    : undefined
 
   return {
     caseId,
@@ -131,10 +138,12 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
     emails,
     pages,
     characters,
+    story,
     documentsById: new Map(documents.map((document) => [document.id, document])),
     emailsById: new Map(emails.map((thread) => [thread.id, thread])),
     pagesById: new Map(pages.map((page) => [page.id, page])),
     charactersById: new Map(characters.map((character) => [character.id, character])),
+    scenesById: new Map((story?.scenes ?? []).map((scene) => [scene.id, scene])),
     assetUrl: (path: string) => resolveAssetUrl(baseUrl, path),
   }
 }

@@ -1,0 +1,73 @@
+{
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "intro",
+      "steps": [
+        {
+          "type": "say",
+          "speakerId": "agent-marshal",
+          "style": "speech",
+          "text": "Специален агент, местните приключиха огледа на 4Б за един ден. Искам втори поглед, преди да подпишем нещо."
+        },
+        {
+          "type": "say",
+          "style": "narration",
+          "text": "Вечерта на 2 юни Аяна Джейд Колман е простреляна пред вратата на съседката си. Вивиан Марш твърди, че се е защитавала."
+        },
+        {
+          "type": "say",
+          "speakerId": "agent-marshal",
+          "style": "speech",
+          "text": "Материалите са на бюрото. Телефонът ви е готов за случая. Прочетете, сравнете и ми кажете дали разказът издържа."
+        },
+        { "type": "effect", "effect": { "type": "unlockApp", "appId": "email" } },
+        { "type": "effect", "effect": { "type": "unlockApp", "appId": "browser" } },
+        { "type": "effect", "effect": { "type": "unlockApp", "appId": "gallery" } },
+        { "type": "effect", "effect": { "type": "unlockApp", "appId": "files" } },
+        { "type": "effect", "effect": { "type": "unlockApp", "appId": "contacts" } },
+        {
+          "type": "effect",
+          "effect": { "type": "startObjective", "objectiveId": "read-incident" }
+        },
+        { "type": "setFlag", "flag": "case-opened", "value": true }
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "read-incident",
+      "title": "Прегледайте доклада от огледа",
+      "description": "Отворете папката на случая и прочетете доклада от местопроизшествието.",
+      "order": 1,
+      "completeWhen": { "documentRead": "doc-incident-report" }
+    },
+    {
+      "id": "check-email",
+      "title": "Проверете пощата",
+      "description": "Агент Маршал е изпратил първоначалните материали.",
+      "order": 2,
+      "completeWhen": { "emailRead": "email-marshal-briefing" }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "unlock-email-objective",
+      "on": "APP_OPENED",
+      "match": { "appId": "email" },
+      "run": [{ "type": "startObjective", "objectiveId": "check-email" }]
+    },
+    {
+      "id": "incident-read-notify",
+      "on": "DOCUMENT_READ",
+      "match": { "documentId": "doc-incident-report" },
+      "run": [
+        {
+          "type": "notify",
+          "title": "Улика: следи по вратата",
+          "body": "Височините на двете следи не съвпадат."
+        }
+      ]
+    }
+  ]
+}

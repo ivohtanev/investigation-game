@@ -11,9 +11,8 @@ const ContactsApp = lazy(() => import('./contacts/ContactsApp'))
 /**
  * App registry.
  *
- * The content apps are unlocked for the M2 demo so the fixture can be explored
- * without Story triggers. M3 replaces `initiallyUnlocked` with story-driven
- * unlocks; the registry contract does not change.
+ * Content apps are unlocked by Story effects (M3). Settings stays available so
+ * the phone has a working app before the intro scene runs.
  */
 export const PHONE_APPS: readonly PhoneApp[] = [
   {
@@ -22,7 +21,7 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'email',
     component: EmailApp,
     defaultRoute: 'inbox',
-    initiallyUnlocked: true,
+    initiallyUnlocked: false,
   },
   {
     id: 'browser',
@@ -30,7 +29,7 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'browser',
     component: BrowserApp,
     defaultRoute: 'start',
-    initiallyUnlocked: true,
+    initiallyUnlocked: false,
   },
   {
     id: 'gallery',
@@ -38,7 +37,7 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'gallery',
     component: GalleryApp,
     defaultRoute: 'all',
-    initiallyUnlocked: true,
+    initiallyUnlocked: false,
   },
   {
     id: 'files',
@@ -46,7 +45,7 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'files',
     component: FilesApp,
     defaultRoute: 'root',
-    initiallyUnlocked: true,
+    initiallyUnlocked: false,
   },
   {
     id: 'contacts',
@@ -54,7 +53,7 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'contacts',
     component: ContactsApp,
     defaultRoute: 'all',
-    initiallyUnlocked: true,
+    initiallyUnlocked: false,
   },
   {
     id: 'settings',

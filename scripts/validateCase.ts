@@ -14,6 +14,12 @@ import {
   type EmailThread,
   type WebPage,
 } from '../src/domain/content/schemas.ts'
+import {
+  storyBundleSchema,
+  type StoryBundle,
+  type StoryEffect,
+} from '../src/domain/content/storySchemas.ts'
+import { FACT_TYPES } from '../src/domain/game/terminology.ts'
 
 export type CaseIndex = {
   caseId: string
@@ -22,6 +28,7 @@ export type CaseIndex = {
   emails: string[]
   pages: string[]
   characters: string[]
+  story: boolean
 }
 
 export type CaseValidation = {
@@ -32,6 +39,7 @@ export type CaseValidation = {
   emails: EmailThread[]
   pages: WebPage[]
   characters: Character[]
+  story?: StoryBundle
   index: CaseIndex
   issues: string[]
 }
@@ -150,6 +158,16 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     }
   }
 
+  let story: StoryBundle | undefined
+  const storyFile = 'story/story.json'
+  try {
+    story = storyBundleSchema.parse(await readJson(path.join(caseDir, storyFile)))
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      issues.push(`${storyFile}: ${errorMessage(error)}`)
+    }
+  }
+
   const seen = new Map<string, string>()
   const register = (id: string, kind: string) => {
     const previous = seen.get(id)
@@ -164,9 +182,15 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   emails.forEach((thread) => register(thread.id, `email ${thread.id}`))
   pages.forEach((page) => register(page.id, `page ${page.id}`))
   characters.forEach((character) => register(character.id, `character ${character.id}`))
+  story?.scenes.forEach((scene) => register(scene.id, `scene ${scene.id}`))
+  story?.objectives.forEach((objective) => register(objective.id, `objective ${objective.id}`))
+  story?.triggers.forEach((trigger) => register(trigger.id, `trigger ${trigger.id}`))
 
   const characterIdSet = new Set(characters.map((character) => character.id))
   const documentIdSet = new Set(documents.map((document) => document.id))
+  const emailIdSet = new Set(emails.map((thread) => thread.id))
+  const sceneIdSet = new Set(story?.scenes.map((scene) => scene.id) ?? [])
+  const objectiveIdSet = new Set(story?.objectives.map((objective) => objective.id) ?? [])
 
   const checkDocumentReference = (file: string, id: string | undefined, label: string) => {
     if (id && !documentIdSet.has(id)) {
@@ -205,11 +229,69 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     await checkFigureAssets(caseDir, `web/${page.id}.md`, page.body, issues)
   }
 
+  const checkEffectReferences = (file: string, effect: StoryEffect) => {
+    switch (effect.type) {
+      case 'startObjective':
+      case 'completeObjective':
+        if (!objectiveIdSet.has(effect.objectiveId)) {
+          issues.push(`${file}: unknown objective "${effect.objectiveId}"`)
+        }
+        break
+      case 'startScene':
+        if (!sceneIdSet.has(effect.sceneId)) {
+          issues.push(`${file}: unknown scene "${effect.sceneId}"`)
+        }
+        break
+      case 'addEmail':
+        if (!emailIdSet.has(effect.threadId)) {
+          issues.push(`${file}: unknown email thread "${effect.threadId}"`)
+        }
+        break
+      default:
+        break
+    }
+  }
+
+  for (const scene of story?.scenes ?? []) {
+    const file = `story/story.json#scene:${scene.id}`
+    if (scene.background) {
+      await checkAsset(caseDir, file, scene.background.path, issues)
+    }
+
+    for (const step of scene.steps) {
+      if (step.type === 'say' && step.speakerId && !characterIdSet.has(step.speakerId)) {
+        issues.push(`${file}: unknown speakerId "${step.speakerId}"`)
+      }
+      if (step.type === 'show') {
+        await checkAsset(caseDir, file, step.asset.path, issues)
+      }
+      if (step.type === 'effect') {
+        checkEffectReferences(file, step.effect)
+      }
+      if (step.type === 'choice') {
+        step.options.forEach((option) =>
+          option.effects.forEach((effect) =>
+            checkEffectReferences(`${file}#choice:${option.id}`, effect),
+          ),
+        )
+      }
+    }
+  }
+
+  for (const trigger of story?.triggers ?? []) {
+    const file = `story/story.json#trigger:${trigger.id}`
+    if (trigger.on !== '*' && !FACT_TYPES.includes(trigger.on as (typeof FACT_TYPES)[number])) {
+      issues.push(`${file}: unknown fact type "${trigger.on}"`)
+    }
+    trigger.run.forEach((effect) => checkEffectReferences(file, effect))
+  }
+
   if (manifest) {
-    const introFile = path.join(caseDir, 'story', `${manifest.entry.introSceneId}.json`)
-    await stat(introFile).catch(() => {
-      issues.push(`story/${manifest.entry.introSceneId}.json: entry scene file is missing`)
-    })
+    if (!story) {
+      issues.push('story/story.json: entry scene file is missing')
+    } else if (!sceneIdSet.has(manifest.entry.introSceneId)) {
+      issues.push(`story/story.json: entry scene "${manifest.entry.introSceneId}" is missing`)
+    }
   }
 
   const index: CaseIndex = {
@@ -219,9 +301,10 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     emails: emails.map((thread) => thread.id).sort(),
     pages: pages.map((page) => page.id).sort(),
     characters: characters.map((character) => character.id).sort(),
+    story: story !== undefined,
   }
 
-  return { caseDir, caseId, manifest, documents, emails, pages, characters, index, issues }
+  return { caseDir, caseId, manifest, documents, emails, pages, characters, story, index, issues }
 }
 
 async function checkAsset(

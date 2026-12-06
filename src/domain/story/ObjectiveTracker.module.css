@@ -1,0 +1,74 @@
+.tracker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.45rem var(--space-5);
+  border-bottom: 1px solid rgba(214, 167, 86, 0.1);
+  background: rgba(15, 17, 21, 0.55);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tracker::-webkit-scrollbar {
+  display: none;
+}
+
+.title {
+  margin: 0;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.list {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  font-size: 0.65rem;
+}
+
+.active {
+  color: var(--color-text);
+}
+
+.active .marker {
+  background: rgba(214, 167, 86, 0.16);
+  color: var(--color-accent-strong);
+}
+
+.done {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.done .marker {
+  background: rgba(126, 198, 153, 0.16);
+  color: var(--color-success);
+}
+
+@media (max-width: 640px) {
+  .tracker {
+    padding-inline: var(--space-4);
+  }
+}
