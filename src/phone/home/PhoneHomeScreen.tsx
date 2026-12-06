@@ -1,24 +1,32 @@
-import { useParams } from 'react-router-dom'
+import { useRef } from 'react'
+import { useLocation, useParams } from 'react-router-dom'
 import { useGameStore } from '@/domain/game/store'
 import { AppIcon } from '@/phone/apps/AppIcon'
 import { isPhoneAppAvailable, PHONE_APPS } from '@/phone/apps/registry'
 import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
+import { useScreenFocus } from '@/phone/navigation/useScreenFocus'
+import { useScrollRestoration } from '@/phone/navigation/useScrollRestoration'
 import { formatDeviceDate, useDeviceClock } from '@/phone/shell/deviceClock'
 import styles from './PhoneHomeScreen.module.css'
 
 export function PhoneHomeScreen() {
   const { caseId } = useParams()
+  const location = useLocation()
   const now = useDeviceClock()
   const unlockedAppIds = useGameStore((state) => state.game.phone.unlockedApps)
   const safeCaseId = caseId ?? ''
   const { openApp } = usePhoneNavigation(safeCaseId)
+  const screenRef = useRef<HTMLElement>(null)
+
+  useScreenFocus(screenRef, location.key)
+  useScrollRestoration(screenRef, location.key)
 
   if (!caseId) {
     return null
   }
 
   return (
-    <section className={styles.screen} aria-label="Начален екран">
+    <section ref={screenRef} tabIndex={-1} className={styles.screen} aria-label="Начален екран">
       <h1 className={styles.srOnly}>Начален екран</h1>
 
       <div className={styles.widget}>

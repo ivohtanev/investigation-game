@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGameStore } from '@/domain/game/store'
 import { DEMO_CASE_ID, paths } from './routes'
@@ -12,10 +12,20 @@ vi.mock('@/domain/content/CaseContentProvider', () => ({
   CaseContentProvider: ({ children }: { children: ReactNode }) => children,
 }))
 
-function renderAt(entry: string) {
+function BrowserBackProbe() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      browser back
+    </button>
+  )
+}
+
+function renderAt(entry: string, options: { historyProbe?: boolean } = {}) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <App />
+      {options.historyProbe && <BrowserBackProbe />}
     </MemoryRouter>,
   )
 }
@@ -109,6 +119,56 @@ describe('App shell', () => {
     fireEvent.click(notification)
 
     expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+  })
+
+  it('walks back from an app to home and then to the lock screen', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Плъзни нагоре или докосни' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Отвори Настройки' }))
+
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Назад/ }))
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Назад/ }))
+    expect(await screen.findByLabelText('Заключен екран')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Назад/ }))
+    expect(await screen.findByRole('heading', { name: 'Бюро' })).toBeInTheDocument()
+  })
+
+  it('keeps the phone in browser history after returning to the desk', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID), { historyProbe: true })
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Плъзни нагоре или докосни' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Отвори Настройки' }))
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Към бюрото/ }))
+    expect(await screen.findByRole('heading', { name: 'Бюро' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'browser back' }))
+    expect(await screen.findByLabelText('Заключен екран')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+  })
+
+  it('falls back to home when a deep link has no phone history', async () => {
+    renderAt(paths.phoneApp(DEMO_CASE_ID, 'settings', 'general'))
+
+    await screen.findByLabelText('Заключен екран')
+    fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /Назад/ }))
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
   })
 
   it('renders a not-found screen for unknown routes', () => {

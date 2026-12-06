@@ -16,8 +16,7 @@
   color: var(--color-muted);
 }
 
-.exit {
-  justify-self: start;
+.chromeButton {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -27,8 +26,16 @@
   cursor: pointer;
 }
 
-.exit:hover {
+.chromeButton:hover {
   border-color: rgba(214, 167, 86, 0.5);
+}
+
+.chromeButtonStart {
+  justify-self: start;
+}
+
+.chromeButtonEnd {
+  justify-self: end;
 }
 
 .chromeTitle {
@@ -36,15 +43,6 @@
   font-size: 0.68rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-}
-
-.chromeStatus {
-  justify-self: end;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-accent);
 }
 
 .deviceWrap {

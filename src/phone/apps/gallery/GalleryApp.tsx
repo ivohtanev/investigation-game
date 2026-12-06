@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
 import { formatDate } from '@/lib/format'
+import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { MarkdownView } from '@/renderers/markdown/MarkdownView'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './GalleryApp.module.css'
@@ -25,7 +26,7 @@ export default function GalleryApp() {
 function GalleryScreen() {
   const { documents, assetUrl } = useCaseContent()
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const photos = documents.filter(
     (document) => document.type === 'photo' && document.placement !== 'desk',
   )
@@ -41,7 +42,7 @@ function GalleryScreen() {
           key={photo.id}
           type="button"
           className={styles.card}
-          onClick={() => navigate(paths.phoneApp(caseId ?? '', 'gallery', `photo/${photo.id}`))}
+          onClick={() => openAppRoute('gallery', `photo/${photo.id}`)}
         >
           <span className={styles.thumb}>
             {photo.coverAsset ? (
@@ -67,7 +68,7 @@ function PhotoScreen() {
   const { documentsById, assetUrl } = useCaseContent()
   const dispatch = useGameStore((state) => state.dispatch)
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
   const [zoomedId, setZoomedId] = useState<string | undefined>(undefined)
   const photo = documentId ? documentsById.get(documentId) : undefined
   const zoomed = documentId !== undefined && zoomedId === documentId
@@ -84,7 +85,7 @@ function PhotoScreen() {
 
   return (
     <div className={styles.photoView}>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'gallery', 'all'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'gallery', 'all'))}>
         Галерия
       </ScreenBack>
 
@@ -116,12 +117,12 @@ function PhotoScreen() {
 
 function MissingScreen() {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.photoView}>
       <p className={styles.empty}>Снимката не е налична.</p>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'gallery', 'all'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'gallery', 'all'))}>
         Галерия
       </ScreenBack>
     </div>

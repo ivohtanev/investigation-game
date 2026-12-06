@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { findWebPageByUrl } from '@/domain/content/loader'
 import { useGameStore } from '@/domain/game/store'
+import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { WebPageView } from '@/renderers/web/WebPageView'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './BrowserApp.module.css'
@@ -28,7 +29,7 @@ function browsePath(url: string): string {
 
 function AddressBar({ initialValue }: { initialValue: string }) {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const [value, setValue] = useState(initialValue)
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -37,7 +38,7 @@ function AddressBar({ initialValue }: { initialValue: string }) {
     if (!next) {
       return
     }
-    navigate(paths.phoneApp(caseId ?? '', 'browser', browsePath(next)))
+    openAppRoute('browser', browsePath(next))
   }
 
   return (
@@ -62,7 +63,7 @@ function AddressBar({ initialValue }: { initialValue: string }) {
 function StartScreen() {
   const { pages } = useCaseContent()
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.start}>
@@ -78,9 +79,7 @@ function StartScreen() {
               key={page.id}
               type="button"
               className={styles.pageCard}
-              onClick={() =>
-                navigate(paths.phoneApp(caseId ?? '', 'browser', browsePath(page.url)))
-              }
+              onClick={() => openAppRoute('browser', browsePath(page.url))}
             >
               <span className={styles.pageSite}>{page.site.name}</span>
               <span className={styles.pageTitle}>{page.title}</span>
@@ -96,7 +95,7 @@ function StartScreen() {
 function PageScreen() {
   const { encodedUrl } = useParams()
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back, openAppRoute } = usePhoneNavigation(caseId ?? '')
   const content = useCaseContent()
   const dispatch = useGameStore((state) => state.dispatch)
   const requestedUrl = encodedUrl ? decodeURIComponent(encodedUrl) : ''
@@ -109,12 +108,12 @@ function PageScreen() {
   }, [dispatch, page])
 
   const openUrl = (url: string) => {
-    navigate(paths.phoneApp(caseId ?? '', 'browser', browsePath(url)))
+    openAppRoute('browser', browsePath(url))
   }
 
   return (
     <div className={styles.pageView}>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'browser', 'start'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'browser', 'start'))}>
         Начало на браузъра
       </ScreenBack>
 
@@ -140,12 +139,12 @@ function PageScreen() {
 
 function MissingScreen() {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.pageView}>
       <p className={styles.empty}>Браузърът не може да отвори този адрес.</p>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'browser', 'start'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'browser', 'start'))}>
         Начало на браузъра
       </ScreenBack>
     </div>

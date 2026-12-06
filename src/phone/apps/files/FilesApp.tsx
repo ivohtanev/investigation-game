@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { DOCUMENT_TYPE_LABELS, DOCUMENT_TYPE_ORDER } from '@/domain/content/labels'
 import { useGameStore } from '@/domain/game/store'
 import { formatDate } from '@/lib/format'
+import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { PaperDocument } from '@/renderers/paper/PaperDocument'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './FilesApp.module.css'
@@ -27,7 +28,7 @@ function FilesScreen() {
   const { documents } = useCaseContent()
   const readDocuments = useGameStore((state) => state.game.reading.documents)
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const available = documents.filter((document) => document.placement !== 'desk')
 
   if (available.length === 0) {
@@ -55,9 +56,7 @@ function FilesScreen() {
                   key={document.id}
                   type="button"
                   className={styles.fileRow}
-                  onClick={() =>
-                    navigate(paths.phoneApp(caseId ?? '', 'files', `doc/${document.id}`))
-                  }
+                  onClick={() => openAppRoute('files', `doc/${document.id}`)}
                 >
                   <span className={styles.fileTitle}>
                     {unread && <span className={styles.unreadDot} aria-label="Непрочетено" />}
@@ -81,7 +80,7 @@ function DocumentScreen() {
   const { documentsById } = useCaseContent()
   const dispatch = useGameStore((state) => state.dispatch)
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back, openAppRoute } = usePhoneNavigation(caseId ?? '')
   const document = documentId ? documentsById.get(documentId) : undefined
 
   useEffect(() => {
@@ -95,20 +94,18 @@ function DocumentScreen() {
   }
 
   const openUrl = (url: string) => {
-    navigate(paths.phoneApp(caseId ?? '', 'browser', `browse/${encodeURIComponent(url)}`))
+    openAppRoute('browser', `browse/${encodeURIComponent(url)}`)
   }
 
   return (
     <div className={styles.documentView}>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'files', 'root'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'files', 'root'))}>
         Файлове
       </ScreenBack>
       <PaperDocument
         document={document}
         onOpenUrl={openUrl}
-        onOpenAttachment={(attachmentId) =>
-          navigate(paths.phoneApp(caseId ?? '', 'files', `doc/${attachmentId}`))
-        }
+        onOpenAttachment={(attachmentId) => openAppRoute('files', `doc/${attachmentId}`)}
       />
     </div>
   )
@@ -116,12 +113,12 @@ function DocumentScreen() {
 
 function MissingScreen() {
   const { caseId } = useParams()
-  const navigate = useNavigate()
+  const { back } = usePhoneNavigation(caseId ?? '')
 
   return (
     <div className={styles.documentView}>
       <p className={styles.empty}>Документът не е наличен.</p>
-      <ScreenBack onClick={() => navigate(paths.phoneApp(caseId ?? '', 'files', 'root'))}>
+      <ScreenBack onClick={() => back(paths.phoneApp(caseId ?? '', 'files', 'root'))}>
         Файлове
       </ScreenBack>
     </div>
