@@ -15,7 +15,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "case:validate": "tsx scripts/case-validate.ts",
+    "case:pack": "tsx scripts/case-pack.ts",
+    "predev": "npm run case:pack",
+    "prebuild": "npm run case:pack"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -29,6 +33,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-directive": "^4.0.0",
     "remark-gfm": "^4.0.1",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -49,6 +54,7 @@
     "globals": "^17.15.0",
     "jsdom": "^29.1.1",
     "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.0",

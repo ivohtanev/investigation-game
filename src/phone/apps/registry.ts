@@ -2,55 +2,59 @@ import { lazy } from 'react'
 import type { PhoneApp } from './types'
 
 const PlaceholderApp = lazy(() => import('./PlaceholderApp'))
+const EmailApp = lazy(() => import('./email/EmailApp'))
+const BrowserApp = lazy(() => import('./browser/BrowserApp'))
+const GalleryApp = lazy(() => import('./gallery/GalleryApp'))
+const FilesApp = lazy(() => import('./files/FilesApp'))
+const ContactsApp = lazy(() => import('./contacts/ContactsApp'))
 
 /**
- * M1 app registry.
+ * App registry.
  *
- * Every entry is a stub that renders PlaceholderApp. Real applications replace
- * the lazy component in M2 without changing the registry contract or the home
- * screen. `initiallyUnlocked` mirrors the future story-driven unlocks; only
- * Settings is usable in the Core UI milestone.
+ * The content apps are unlocked for the M2 demo so the fixture can be explored
+ * without Story triggers. M3 replaces `initiallyUnlocked` with story-driven
+ * unlocks; the registry contract does not change.
  */
 export const PHONE_APPS: readonly PhoneApp[] = [
   {
     id: 'email',
     name: 'Имейл',
     icon: 'email',
-    component: PlaceholderApp,
+    component: EmailApp,
     defaultRoute: 'inbox',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'browser',
     name: 'Браузър',
     icon: 'browser',
-    component: PlaceholderApp,
+    component: BrowserApp,
     defaultRoute: 'start',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'gallery',
     name: 'Галерия',
     icon: 'gallery',
-    component: PlaceholderApp,
+    component: GalleryApp,
     defaultRoute: 'all',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'files',
     name: 'Файлове',
     icon: 'files',
-    component: PlaceholderApp,
+    component: FilesApp,
     defaultRoute: 'root',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'contacts',
     name: 'Контакти',
     icon: 'contacts',
-    component: PlaceholderApp,
+    component: ContactsApp,
     defaultRoute: 'all',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'settings',

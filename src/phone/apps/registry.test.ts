@@ -1,5 +1,7 @@
+import { lazy } from 'react'
 import { describe, expect, it } from 'vitest'
 import { getPhoneApp, isPhoneAppAvailable, PHONE_APPS } from './registry'
+import type { PhoneApp } from './types'
 
 describe('phone app registry', () => {
   it('has unique ids and default routes', () => {
@@ -19,10 +21,17 @@ describe('phone app registry', () => {
   })
 
   it('requires an unlock for story-gated apps', () => {
-    const email = getPhoneApp('email')
-    expect(email).toBeDefined()
-    expect(email ? isPhoneAppAvailable(email, []) : true).toBe(false)
-    expect(email ? isPhoneAppAvailable(email, ['email']) : false).toBe(true)
+    const gated: PhoneApp = {
+      id: 'gated',
+      name: 'Заключено',
+      icon: 'contacts',
+      component: lazy(() => import('./PlaceholderApp')),
+      defaultRoute: 'home',
+      initiallyUnlocked: false,
+    }
+
+    expect(isPhoneAppAvailable(gated, [])).toBe(false)
+    expect(isPhoneAppAvailable(gated, ['gated'])).toBe(true)
   })
 
   it('returns undefined for unknown apps', () => {

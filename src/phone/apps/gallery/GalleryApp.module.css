@@ -1,0 +1,113 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0.8rem 0.8rem 1.6rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.thumb {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  background: #171a21;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 180ms ease;
+}
+
+.card:hover .thumb img {
+  transform: scale(1.04);
+}
+
+.thumbFallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(214, 167, 86, 0.25), transparent 46%),
+    linear-gradient(145deg, #2a2d35, #14161b);
+}
+
+.cardTitle {
+  overflow: hidden;
+  font-size: 0.7rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card time {
+  color: rgba(244, 246, 250, 0.45);
+  font-size: 0.58rem;
+}
+
+.photoView {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem 0.8rem 1.6rem;
+}
+
+.imageWrap {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-md);
+  background: #0a0c10;
+  cursor: zoom-in;
+}
+
+.imageWrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 220ms ease;
+  transform-origin: center;
+}
+
+.imageWrap.zoomed {
+  cursor: zoom-out;
+}
+
+.imageWrap.zoomed img {
+  transform: scale(1.8);
+}
+
+.photoTitle {
+  font-size: 1rem;
+}
+
+.photoDate {
+  color: rgba(244, 246, 250, 0.45);
+  font-size: 0.62rem;
+}
+
+.caption {
+  color: rgba(244, 246, 250, 0.72);
+}
+
+.empty {
+  padding: 2rem 1rem;
+  color: rgba(244, 246, 250, 0.55);
+  font-size: 0.78rem;
+  text-align: center;
+}

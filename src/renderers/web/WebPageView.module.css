@@ -1,0 +1,82 @@
+.siteHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(8, 10, 14, 0.55);
+  color: rgba(244, 246, 250, 0.7);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+}
+
+.siteName {
+  color: var(--color-accent-strong);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.siteUrl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page {
+  --page-bg: #f4f1ea;
+  display: grid;
+  gap: 0.8rem;
+  min-height: 100%;
+  padding: 1.1rem 1.05rem 1.4rem;
+  background: var(--page-bg);
+  color: #1d1b18;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8a6b33;
+}
+
+.title {
+  font-size: 1.35rem;
+  line-height: 1.18;
+}
+
+.links {
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(29, 27, 24, 0.18);
+  font-size: 0.8rem;
+}
+
+.linksTitle {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #6a6154;
+}
+
+.links ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+  cursor: pointer;
+}
