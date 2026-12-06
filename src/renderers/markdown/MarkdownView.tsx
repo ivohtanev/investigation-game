@@ -18,6 +18,7 @@ type MarkdownViewProps = {
 type DirectiveNode = {
   type: string
   name?: string
+  value?: string
   attributes?: Record<string, unknown> | null
   data?: Record<string, unknown>
   children?: DirectiveNode[]
@@ -30,27 +31,20 @@ const DIRECTIVE_TAGS: Record<string, 'aside' | 'div' | 'figure'> = {
   figure: 'figure',
 }
 
-function walk(node: DirectiveNode, visit: (node: DirectiveNode) => void): void {
-  visit(node)
-  node.children?.forEach((child) => walk(child, visit))
+function directiveText(children: DirectiveNode[] | undefined): string {
+  return children?.map((child) => child.value ?? '').join('') ?? ''
 }
 
 /**
- * Turns `remark-directive` nodes into safe HTML elements that the custom
- * components below can render. Directives never produce raw HTML.
+ * Turns supported `remark-directive` nodes into safe HTML elements and turns
+ * unsupported text directives back into plain text. Without the second part,
+ * ordinary text such as `20:54` is parsed as a text directive and rendered as
+ * an element, which can produce invalid nesting like `<p><div>`.
  */
-function remarkDirectiveElements() {
-  return (tree: unknown) => {
-    walk(tree as DirectiveNode, (node) => {
-      if (node.type !== 'containerDirective' && node.type !== 'leafDirective') {
-        return
-      }
-
-      const name = node.name
-      if (!name || !(name in DIRECTIVE_TAGS)) {
-        return
-      }
-
+function transformDirectives(node: DirectiveNode): void {
+  if (node.type === 'containerDirective' || node.type === 'leafDirective') {
+    const name = node.name
+    if (name && name in DIRECTIVE_TAGS) {
       const properties: Record<string, unknown> = {
         className: ['md-directive', `md-${name}`],
         'data-directive': name,
@@ -67,7 +61,26 @@ function remarkDirectiveElements() {
         hName: DIRECTIVE_TAGS[name],
         hProperties: properties,
       }
-    })
+    }
+  }
+
+  if (!node.children) {
+    return
+  }
+
+  node.children = node.children.flatMap((child) => {
+    if (child.type === 'textDirective') {
+      return [{ type: 'text', value: `:${child.name ?? ''}${directiveText(child.children)}` }]
+    }
+
+    transformDirectives(child)
+    return [child]
+  })
+}
+
+function remarkDirectiveElements() {
+  return (tree: unknown) => {
+    transformDirectives(tree as DirectiveNode)
   }
 }
 
