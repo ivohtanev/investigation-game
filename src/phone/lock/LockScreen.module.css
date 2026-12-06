@@ -1,13 +1,46 @@
 .screen {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: #f4f6fa;
+}
+
+.dragSurface {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.dragSurface:active {
+  cursor: grabbing;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   gap: var(--space-5);
+  width: 100%;
+  height: 100%;
   padding: clamp(2.5rem, 9vh, 5rem) 1.25rem 2.6rem;
   text-align: center;
-  color: #f4f6fa;
+  pointer-events: none;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+  will-change: transform, opacity;
+}
+
+.contentDragging {
+  transition: none;
 }
 
 .clockBlock {
@@ -30,12 +63,26 @@
   text-transform: capitalize;
 }
 
-.notifications {
+.notificationArea {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 16rem;
+  max-height: 42%;
+  overflow-y: auto;
+  pointer-events: none;
+  scrollbar-width: none;
+}
+
+.notificationArea::-webkit-scrollbar {
+  display: none;
+}
+
+.emptyNotifications {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
   width: 100%;
-  max-width: 15rem;
   padding: var(--space-4);
   border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-md);
@@ -60,6 +107,79 @@
   height: 1rem;
 }
 
+.notification {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px;
+  background: rgba(9, 12, 18, 0.52);
+  color: #f4f6fa;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(14px);
+  transition:
+    background 150ms ease,
+    border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.notification:hover {
+  border-color: rgba(214, 167, 86, 0.42);
+  background: rgba(19, 23, 31, 0.68);
+  transform: translateY(-1px);
+}
+
+.notificationIcon {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: rgba(214, 167, 86, 0.14);
+  color: var(--color-accent-strong);
+}
+
+.notificationIcon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.notificationText {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.notificationTitle {
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notificationBody {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgba(244, 246, 250, 0.64);
+  font-size: 0.69rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notificationChevron {
+  color: rgba(244, 246, 250, 0.36);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
 .unlock {
   padding: 0.55rem 1rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
@@ -68,6 +188,8 @@
   color: rgba(244, 246, 250, 0.78);
   font-size: 0.75rem;
   cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
   backdrop-filter: blur(10px);
 }
 

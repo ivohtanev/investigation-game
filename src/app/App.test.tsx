@@ -39,7 +39,7 @@ describe('App shell', () => {
 
     expect(await screen.findByLabelText('Заключен екран')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Докосни, за да отключиш' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Имейл (заключено)' })).toBeDisabled()
@@ -57,6 +57,51 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Начало' }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+  })
+
+  it('unlocks the phone with an upward swipe', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+
+    const dragSurface = await screen.findByTestId('lock-drag-surface')
+
+    fireEvent.pointerDown(dragSurface, {
+      button: 0,
+      clientY: 520,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerMove(dragSurface, {
+      clientY: 400,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+    fireEvent.pointerUp(dragSurface, {
+      clientY: 400,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: 'touch',
+    })
+
+    expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
+  })
+
+  it('opens a lock-screen notification as a separate action from the swipe', async () => {
+    renderAt(paths.caseDesk(DEMO_CASE_ID))
+
+    await screen.findByRole('heading', { name: 'Бюро' })
+    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
+
+    const notification = await screen.findByRole('button', {
+      name: /Телефонът е готов/,
+    })
+    fireEvent.click(notification)
+
+    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
   })
 
   it('renders a not-found screen for unknown routes', () => {

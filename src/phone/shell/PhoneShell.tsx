@@ -1,11 +1,27 @@
 import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
+import { useGameStore } from '@/domain/game/store'
+import { getPhoneApp, isPhoneAppAvailable } from '@/phone/apps/registry'
 import { LockScreen } from '@/phone/lock/LockScreen'
+import type { LockNotification } from '@/phone/lock/types'
 import { usePhoneNavigation } from '@/phone/navigation/usePhoneNavigation'
 import { useDeviceClock } from './deviceClock'
 import { StatusBar } from './StatusBar'
 import styles from './PhoneShell.module.css'
+
+/**
+ * M1 placeholder notification so the lock screen has a real, tappable item.
+ * Story-driven notifications replace this in M3.
+ */
+const M1_LOCK_NOTIFICATIONS: readonly LockNotification[] = [
+  {
+    id: 'm1-settings',
+    title: 'Телефонът е готов',
+    body: 'Отворете настройките, за да продължите.',
+    appId: 'settings',
+  },
+]
 
 /**
  * Device frame and phone session state.
@@ -20,9 +36,10 @@ export function PhoneShell() {
   const navigate = useNavigate()
   const now = useDeviceClock()
   const [locked, setLocked] = useState(true)
+  const unlockedAppIds = useGameStore((state) => state.game.phone.unlockedApps)
 
   const safeCaseId = caseId ?? ''
-  const { goHome } = usePhoneNavigation(safeCaseId)
+  const { goHome, openApp } = usePhoneNavigation(safeCaseId)
   const homePath = paths.phoneHome(safeCaseId)
   const isHome = location.pathname === homePath
   const isApp = !isHome && location.pathname.startsWith(`${paths.phoneRoot(safeCaseId)}/`)
@@ -54,6 +71,28 @@ export function PhoneShell() {
     return null
   }
 
+  const openNotification = (notification: LockNotification) => {
+    setLocked(false)
+
+    if (!notification.appId) {
+      return
+    }
+
+    const app = getPhoneApp(notification.appId)
+    if (!app || !isPhoneAppAvailable(app, unlockedAppIds)) {
+      return
+    }
+
+    if (notification.route) {
+      navigate(paths.phoneApp(caseId, app.id, notification.route), {
+        state: { phoneDirection: 'forward', phoneFrom: 'home' },
+      })
+      return
+    }
+
+    openApp(app)
+  }
+
   return (
     <main className={styles.screen}>
       <header className={styles.chrome}>
@@ -75,7 +114,16 @@ export function PhoneShell() {
           <StatusBar now={now} />
 
           <div className={styles.screenContent}>
-            {locked ? <LockScreen now={now} onUnlock={() => setLocked(false)} /> : <Outlet />}
+            {locked ? (
+              <LockScreen
+                now={now}
+                notifications={M1_LOCK_NOTIFICATIONS}
+                onUnlock={() => setLocked(false)}
+                onOpenNotification={openNotification}
+              />
+            ) : (
+              <Outlet />
+            )}
           </div>
 
           <button
