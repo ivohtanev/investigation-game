@@ -124,14 +124,12 @@
   backdrop-filter: blur(14px);
   transition:
     background 150ms ease,
-    border-color 150ms ease,
-    transform 150ms ease;
+    border-color 150ms ease;
 }
 
 .notification:hover {
   border-color: rgba(214, 167, 86, 0.42);
   background: rgba(19, 23, 31, 0.68);
-  transform: translateY(-1px);
 }
 
 .notificationIcon {
