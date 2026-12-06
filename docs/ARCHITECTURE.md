@@ -317,7 +317,7 @@ UI: dispatch(READ_DOCUMENT { documentId: "doc-report" })
 
 | Store | Персистентен? | Съдържа |
 |---|---|---|
-| `useGameStore` | Да (чрез save) | flags, objectives, reading, evidence, connections, deductions, scene cursor, phone unlocks, appliedEffects |
+| `useGameStore` | Да (чрез save) | flags, objectives, reading, mailbox, evidence, connections, deductions, scene cursor, phone unlocks, appliedEffects |
 | `useSessionStore` | Не (само snapshot в save) | текущ режим, phone transition state (посока, scroll), отворен app switcher, toast/notification UI |
 | `useLibraryStore` | Да (мета) | инсталирани случаи, registry cache, активен случай |
 | `useSettingsStore` | Да | звук, reduced motion, език, registry URL |
@@ -333,7 +333,7 @@ type GameCommand =
   | { type: 'READ_DOCUMENT'; documentId: string }
   | { type: 'OPEN_EMAIL'; threadId: string; messageId: string }
   | { type: 'VISIT_PAGE'; pageId: string }
-  | { type: 'ADD_EVIDENCE'; evidenceId: string; source?: string }
+  | { type: 'ADD_EVIDENCE'; evidenceId: string; origin?: string }
   | { type: 'PIN_EVIDENCE'; evidenceId: string; x: number; y: number }
   | { type: 'CONNECT_EVIDENCE'; from: string; to: string; relationId?: string }
   | { type: 'REMOVE_CONNECTION'; connectionId: string }
@@ -1051,6 +1051,10 @@ type SaveGame = {
     pages: string[]
   }
 
+  mailbox: {
+    receivedThreads: string[]  // ADD_EMAIL; разграничено от прочетените (reading.emails)
+  }
+
   phone: {
     unlockedApps: string[]
     unlockedUrls: string[]
@@ -1387,4 +1391,4 @@ M0 е **само основата**, не играта.
 | 0.1 | 2026-12-05 | Първа чернова: стек, слоеве, Desk+Phone, engine-и, case loader, MVP |
 | 0.2 | 2026-12-06 | Ревизия по експертно ревю: 5 модула вместо много engine-и; 4 store-а; Zustand като единствен source of truth + команден pipeline; Event Bus само за факти; Evidence/Connection/Deduction разделение; Story Interpreter отделен от presentation/GSAP; подсилен Save с версии, idempotency и replay защита; ясен history owner; `rehype-sanitize`; без JS в HTML; ZIP защити; единствен източник на cases + генериран demo пакет; M0 → Foundation и нови milestones; debug/replay; authoring и a11y/perf изисквания |
 | 0.3 | 2026-12-06 | Затворени решения: български език за UI, случаи и съдържание; ориентацията се решава след тест; подписване и типизирани връзки приети |
-| 0.4 | 2026-12-06 | Единна командна терминология (команда/факт/ефект) с guard test; пълен версионен договор и правила за съвместимост между registry, manifest, content, engine и save |
+| 0.4 | 2026-12-06 | Единна командна терминология (команда/факт/ефект) с guard test; пълен версионен договор и правила за съвместимост между registry, manifest, content, engine и save. M0 уточнения: `ADD_EVIDENCE.origin` (без колизия с command `source`); `mailbox.receivedThreads` за получени имейли |
