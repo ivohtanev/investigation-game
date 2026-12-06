@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-labelledby="title desc">
+  <title id="title">Входната врата на апартамент 4Б</title>
+  <desc id="desc">Тъмна входна врата с две маркирани следи от изстрели и отбелязани височини.</desc>
+  <rect width="800" height="600" fill="#2b2723" />
+  <rect x="0" y="470" width="800" height="130" fill="#1d1a17" />
+  <rect x="120" y="60" width="560" height="430" fill="#3a332d" stroke="#211d19" stroke-width="14" />
+  <rect x="180" y="110" width="440" height="360" fill="#51443a" stroke="#2c2621" stroke-width="10" />
+  <rect x="200" y="130" width="400" height="150" fill="#463b32" opacity="0.7" />
+  <circle cx="560" cy="300" r="12" fill="#c9a25c" />
+  <rect x="230" y="250" width="340" height="160" fill="none" stroke="#6b5a4a" stroke-width="4" opacity="0.6" />
+
+  <g>
+    <circle cx="330" cy="370" r="14" fill="#171310" stroke="#8a7a68" stroke-width="3" />
+    <circle cx="330" cy="370" r="5" fill="#0b0908" />
+    <rect x="300" y="400" width="60" height="42" rx="4" fill="#e0b84f" />
+    <text x="330" y="427" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#2b2315">1</text>
+  </g>
+
+  <g>
+    <circle cx="415" cy="265" r="14" fill="#171310" stroke="#8a7a68" stroke-width="3" />
+    <circle cx="415" cy="265" r="5" fill="#0b0908" />
+    <rect x="385" y="295" width="60" height="42" rx="4" fill="#e0b84f" />
+    <text x="415" y="322" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="bold" fill="#2b2315">2</text>
+  </g>
+
+  <g stroke="#d8c9b0" stroke-width="2" stroke-dasharray="8 6" opacity="0.8">
+    <line x1="120" y1="370" x2="300" y2="370" />
+    <line x1="120" y1="265" x2="385" y2="265" />
+    <line x1="120" y1="490" x2="300" y2="490" />
+  </g>
+  <g font-family="sans-serif" font-size="18" fill="#e6dac6">
+    <text x="132" y="362">≈ 95 см</text>
+    <text x="132" y="257">≈ 145 см</text>
+    <text x="132" y="512">ниво на пода</text>
+  </g>
+
+  <text x="400" y="560" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#9c8d7a">Паспорт на снимката · патрул 12 · 03.06.2023</text>
+</svg>

@@ -15,7 +15,11 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "case:validate": "tsx scripts/case-validate.ts",
+    "case:pack": "tsx scripts/case-pack.ts",
+    "predev": "npm run case:pack",
+    "prebuild": "npm run case:pack"
   },
   "dependencies": {
     "clsx": "^2.1.1",

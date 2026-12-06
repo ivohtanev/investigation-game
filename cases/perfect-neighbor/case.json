@@ -3,7 +3,7 @@
   "contentSchemaVersion": 1,
   "id": "perfect-neighbor",
   "title": "Перфектната съседка",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "engine": ">=0.1.0 <1.0.0",
   "description": "Демонстрационен случай за Content System. Разследване на смъртта на А. Дж. Колман.",
   "authors": ["Investigation Game"],

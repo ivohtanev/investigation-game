@@ -5,7 +5,9 @@
   --color-surface-raised: #1e222b;
   --color-text: #e7e9ee;
   --color-muted: #9aa3b2;
+  --color-text-muted: #9aa3b2;
   --color-accent: #d6a756;
+  --color-accent-soft: rgba(214, 167, 86, 0.18);
   --color-accent-strong: #f0c374;
   --color-border: #2a2f3a;
   --color-danger: #e06c75;

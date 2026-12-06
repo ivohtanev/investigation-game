@@ -6,13 +6,14 @@ const EmailApp = lazy(() => import('./email/EmailApp'))
 const BrowserApp = lazy(() => import('./browser/BrowserApp'))
 const GalleryApp = lazy(() => import('./gallery/GalleryApp'))
 const FilesApp = lazy(() => import('./files/FilesApp'))
+const ContactsApp = lazy(() => import('./contacts/ContactsApp'))
 
 /**
  * App registry.
  *
- * The four content apps are unlocked for the M2 demo so the fixture can be
- * explored without Story triggers. M3 replaces `initiallyUnlocked` with
- * story-driven unlocks; the registry contract does not change.
+ * The content apps are unlocked for the M2 demo so the fixture can be explored
+ * without Story triggers. M3 replaces `initiallyUnlocked` with story-driven
+ * unlocks; the registry contract does not change.
  */
 export const PHONE_APPS: readonly PhoneApp[] = [
   {
@@ -51,9 +52,9 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     id: 'contacts',
     name: 'Контакти',
     icon: 'contacts',
-    component: PlaceholderApp,
+    component: ContactsApp,
     defaultRoute: 'all',
-    initiallyUnlocked: false,
+    initiallyUnlocked: true,
   },
   {
     id: 'settings',
