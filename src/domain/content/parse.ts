@@ -1,11 +1,15 @@
 import {
+  audioClipSchema,
   characterSchema,
   documentSchema,
   emailThreadSchema,
+  gateSchema,
   webPageSchema,
+  type AudioClip,
   type Character,
   type Document,
   type EmailThread,
+  type Gate,
   type WebPage,
 } from './schemas'
 import { parseFrontmatter } from './frontmatter'
@@ -50,12 +54,27 @@ export function parseEmailThreadSource(id: string, source: string): EmailThread 
   return emailThreadSchema.parse({ ...data, id })
 }
 
-export function parseCharacterData(id: string, data: unknown): Character {
+function assertJsonObject(data: unknown, label: string): Record<string, unknown> {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-    throw new Error(`Character ${id}: expected a JSON object`)
+    throw new Error(`${label}: expected a JSON object`)
   }
+  return data as Record<string, unknown>
+}
 
-  const record = data as Record<string, unknown>
+export function parseCharacterData(id: string, data: unknown): Character {
+  const record = assertJsonObject(data, `Character ${id}`)
   assertMatchingId(typeof record.id === 'string' ? record.id : undefined, id, `Character ${id}`)
   return characterSchema.parse({ ...record, id })
+}
+
+export function parseAudioClipData(id: string, data: unknown): AudioClip {
+  const record = assertJsonObject(data, `Audio clip ${id}`)
+  assertMatchingId(typeof record.id === 'string' ? record.id : undefined, id, `Audio clip ${id}`)
+  return audioClipSchema.parse({ ...record, id })
+}
+
+export function parseGateData(id: string, data: unknown): Gate {
+  const record = assertJsonObject(data, `Gate ${id}`)
+  assertMatchingId(typeof record.id === 'string' ? record.id : undefined, id, `Gate ${id}`)
+  return gateSchema.parse({ ...record, id })
 }

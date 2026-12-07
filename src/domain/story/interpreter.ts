@@ -34,7 +34,7 @@ export function choiceOptions(
 }
 
 /**
- * Effects that a skip must apply to keep flags/objectives consistent with a
+ * Effects that a skip must apply to keep flags and reveals consistent with a
  * full playthrough. For a choice the first option is treated as the default.
  */
 export function remainingEffects(scene: Scene, cursor: number): StoryEffect[] {

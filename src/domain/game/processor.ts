@@ -10,21 +10,32 @@ import {
   type GameCommand,
   type GameFact,
   type GameState,
-  type Notification,
+  type GateAttempt,
 } from './types'
 
 /**
- * Command processor.
+ * Command processor (v2 Discovery-First).
  *
  * `applyCommand` е чиста функция: state + команда → нов state + факти.
- * `GameEngine.dispatch` добавя правилата (story/investigation) и обработва
+ * `GameEngine.dispatch` добавя правилата (discovery/scene) и обработва
  * върнатите ефекти като нови команди, докато веригата не се стабилизира.
  */
+
+export type GateValidationResult = {
+  ok: boolean
+  onSuccess?: readonly Effect[]
+}
+
+export type GateValidator = (
+  gateId: string,
+  username: string | undefined,
+  secret: string,
+) => GateValidationResult
 
 export type CommandResult = {
   state: GameState
   facts: GameFact[]
-  notifications: Notification[]
+  pendingEffects?: readonly Effect[]
 }
 
 export type NavigationIntent =
@@ -33,13 +44,12 @@ export type NavigationIntent =
 export type DispatchResult = {
   state: GameState
   facts: GameFact[]
-  notifications: Notification[]
   navigationIntents: NavigationIntent[]
 }
 
 export type GameRule = {
   id: string
-  /** По подразбиране `story:<id>`; investigation правилата подават `investigation:<id>`. */
+  /** По подразбиране `story:<id>`; discovery правилата подават `discovery:<id>`. */
   source?: CommandSource
   on: GameFact['type'] | '*'
   when?: (fact: GameFact, state: GameState) => boolean
@@ -48,6 +58,7 @@ export type GameRule = {
 
 export type GameEngineOptions = {
   rules?: readonly GameRule[]
+  gateValidator?: GateValidator
   logCapacity?: number
 }
 
@@ -57,11 +68,10 @@ function nextSeq(state: GameState): number {
   return state.commandSeq + 1
 }
 
-function noChange(state: GameState, notifications: Notification[] = []): CommandResult {
+function noChange(state: GameState): CommandResult {
   return {
     state: { ...state, commandSeq: nextSeq(state) },
     facts: [],
-    notifications,
   }
 }
 
@@ -69,12 +79,12 @@ function change(
   state: GameState,
   patch: Partial<GameState>,
   facts: GameFact[],
-  notifications: Notification[] = [],
+  pendingEffects?: readonly Effect[],
 ): CommandResult {
   return {
     state: { ...state, ...patch, commandSeq: nextSeq(state) },
     facts,
-    notifications,
+    pendingEffects,
   }
 }
 
@@ -82,18 +92,17 @@ function factsOnly(state: GameState, facts: GameFact[]): CommandResult {
   return {
     state: { ...state, commandSeq: nextSeq(state) },
     facts,
-    notifications: [],
   }
 }
 
 /**
  * Валидира и прилага една команда върху state.
- *
- * M0 не разполага със заредено съдържание, затова валидацията е само срещу
- * наличното state (напр. PIN_EVIDENCE изисква уликата да е добавена).
- * Content-aware валидацията идва заедно със Story/Content System.
  */
-export function applyCommand(state: GameState, command: GameCommand): CommandResult {
+export function applyCommand(
+  state: GameState,
+  command: GameCommand,
+  options?: { validateGate?: GateValidator },
+): CommandResult {
   switch (command.type) {
     case 'START_CASE': {
       if (state.caseId === command.caseId) {
@@ -102,7 +111,6 @@ export function applyCommand(state: GameState, command: GameCommand): CommandRes
       return {
         state: { ...createInitialGameState(command.caseId), commandSeq: nextSeq(state) },
         facts: [{ type: 'CASE_STARTED', caseId: command.caseId }],
-        notifications: [],
       }
     }
 
@@ -134,14 +142,114 @@ export function applyCommand(state: GameState, command: GameCommand): CommandRes
       )
     }
 
-    case 'VISIT_PAGE': {
-      if (state.reading.pages.includes(command.pageId)) {
+    case 'OPEN_URL': {
+      const visited = state.browser.visitedUrls.includes(command.url)
+      if (visited && state.browser.currentUrl === command.url) {
         return noChange(state)
       }
       return change(
         state,
-        { reading: { ...state.reading, pages: [...state.reading.pages, command.pageId] } },
-        [{ type: 'PAGE_VISITED', pageId: command.pageId }],
+        {
+          browser: {
+            visitedUrls: visited
+              ? state.browser.visitedUrls
+              : [...state.browser.visitedUrls, command.url],
+            currentUrl: command.url,
+          },
+        },
+        [
+          {
+            type: 'URL_OPENED',
+            url: command.url,
+            ...(command.pageId ? { pageId: command.pageId } : {}),
+          },
+        ],
+      )
+    }
+
+    case 'PLAY_AUDIO': {
+      if (state.reading.audio.includes(command.audioId)) {
+        return noChange(state)
+      }
+      return change(
+        state,
+        {
+          reading: {
+            ...state.reading,
+            audio: [...state.reading.audio, command.audioId],
+          },
+        },
+        [{ type: 'AUDIO_PLAYED', audioId: command.audioId }],
+      )
+    }
+
+    case 'SUBMIT_GATE': {
+      if (state.gates.solved.includes(command.gateId)) {
+        return noChange(state)
+      }
+
+      const validation = options?.validateGate
+        ? options.validateGate(command.gateId, command.username, command.secret)
+        : { ok: false }
+
+      const seq = nextSeq(state)
+      const attempt: GateAttempt = {
+        gateId: command.gateId,
+        ...(command.username ? { username: command.username } : {}),
+        seq,
+        ok: validation.ok,
+      }
+
+      const attempts = [...state.gates.attempts, attempt]
+
+      if (!validation.ok) {
+        return change(state, { gates: { ...state.gates, attempts } }, [
+          { type: 'GATE_REJECTED', gateId: command.gateId },
+        ])
+      }
+
+      return change(
+        state,
+        {
+          gates: {
+            solved: [...state.gates.solved, command.gateId],
+            attempts,
+          },
+        },
+        [{ type: 'GATE_SOLVED', gateId: command.gateId }],
+        validation.onSuccess,
+      )
+    }
+
+    case 'REVEAL_DOCUMENT': {
+      if (state.revealed.documents.includes(command.documentId)) {
+        return noChange(state)
+      }
+      return change(
+        state,
+        {
+          revealed: {
+            ...state.revealed,
+            documents: [...state.revealed.documents, command.documentId],
+          },
+        },
+        [{ type: 'DOCUMENT_REVEALED', documentId: command.documentId }],
+      )
+    }
+
+    case 'REVEAL_THREAD': {
+      if (state.revealed.threads.includes(command.threadId)) {
+        return noChange(state)
+      }
+      return change(
+        state,
+        {
+          revealed: {
+            ...state.revealed,
+            threads: [...state.revealed.threads, command.threadId],
+          },
+        },
+        [{ type: 'THREAD_REVEALED', threadId: command.threadId }],
       )
     }
 
@@ -297,39 +405,6 @@ export function applyCommand(state: GameState, command: GameCommand): CommandRes
       )
     }
 
-    case 'START_OBJECTIVE': {
-      const current = state.story.objectives[command.objectiveId]
-      if (current === 'active' || current === 'done') {
-        return noChange(state)
-      }
-      return change(
-        state,
-        {
-          story: {
-            ...state.story,
-            objectives: { ...state.story.objectives, [command.objectiveId]: 'active' },
-          },
-        },
-        [{ type: 'OBJECTIVE_STARTED', objectiveId: command.objectiveId }],
-      )
-    }
-
-    case 'COMPLETE_OBJECTIVE': {
-      if (state.story.objectives[command.objectiveId] === 'done') {
-        return noChange(state)
-      }
-      return change(
-        state,
-        {
-          story: {
-            ...state.story,
-            objectives: { ...state.story.objectives, [command.objectiveId]: 'done' },
-          },
-        },
-        [{ type: 'OBJECTIVE_COMPLETED', objectiveId: command.objectiveId }],
-      )
-    }
-
     case 'SET_FLAG': {
       const hasFlag = Object.prototype.hasOwnProperty.call(state.story.flags, command.flag)
       if (hasFlag && Object.is(state.story.flags[command.flag], command.value)) {
@@ -347,38 +422,6 @@ export function applyCommand(state: GameState, command: GameCommand): CommandRes
       )
     }
 
-    case 'UNLOCK_APP': {
-      if (state.phone.unlockedApps.includes(command.appId)) {
-        return noChange(state)
-      }
-      return change(
-        state,
-        {
-          phone: {
-            ...state.phone,
-            unlockedApps: [...state.phone.unlockedApps, command.appId],
-          },
-        },
-        [{ type: 'APP_UNLOCKED', appId: command.appId }],
-      )
-    }
-
-    case 'UNLOCK_URL': {
-      if (state.phone.unlockedUrls.includes(command.url)) {
-        return noChange(state)
-      }
-      return change(
-        state,
-        {
-          phone: {
-            ...state.phone,
-            unlockedUrls: [...state.phone.unlockedUrls, command.url],
-          },
-        },
-        [{ type: 'URL_UNLOCKED', url: command.url }],
-      )
-    }
-
     case 'ADD_EMAIL': {
       if (state.mailbox.receivedThreads.includes(command.threadId)) {
         return noChange(state)
@@ -393,12 +436,6 @@ export function applyCommand(state: GameState, command: GameCommand): CommandRes
         },
         [{ type: 'EMAIL_ADDED', threadId: command.threadId }],
       )
-    }
-
-    case 'NOTIFY': {
-      return noChange(state, [
-        { title: command.title, body: command.body, deepLink: command.deepLink },
-      ])
     }
 
     case 'RECORD_APP_OPEN': {
@@ -425,30 +462,18 @@ export function effectToCommand(
   source: CommandSource = 'system',
 ): GameCommand | null {
   switch (effect.type) {
+    case 'revealDocument':
+      return { type: 'REVEAL_DOCUMENT', documentId: effect.documentId, source }
+    case 'revealThread':
+      return { type: 'REVEAL_THREAD', threadId: effect.threadId, source }
+    case 'addEmail':
+      return { type: 'ADD_EMAIL', threadId: effect.threadId, source }
     case 'addEvidence':
       return { type: 'ADD_EVIDENCE', evidenceId: effect.evidenceId, source }
-    case 'startObjective':
-      return { type: 'START_OBJECTIVE', objectiveId: effect.objectiveId, source }
-    case 'completeObjective':
-      return { type: 'COMPLETE_OBJECTIVE', objectiveId: effect.objectiveId, source }
     case 'setFlag':
       return { type: 'SET_FLAG', flag: effect.flag, value: effect.value, source }
     case 'startScene':
       return { type: 'START_SCENE', sceneId: effect.sceneId, source }
-    case 'notify':
-      return {
-        type: 'NOTIFY',
-        title: effect.title,
-        body: effect.body,
-        deepLink: effect.deepLink,
-        source,
-      }
-    case 'unlockApp':
-      return { type: 'UNLOCK_APP', appId: effect.appId, source }
-    case 'unlockUrl':
-      return { type: 'UNLOCK_URL', url: effect.url, source }
-    case 'addEmail':
-      return { type: 'ADD_EMAIL', threadId: effect.threadId, source }
     case 'openApp':
     case 'navigate':
       return null
@@ -459,21 +484,17 @@ export function effectToCommand(
 
 /**
  * Минималният dispatch loop.
- *
- * 1. Прилага команда → state + факти.
- * 2. Всеки факт минава през правилата; те връщат ефекти.
- * 3. Ефектите се превръщат в команди и се обработват, докато опашката се изпразни.
- *
- * Guard-ът срещу безкрайни цикли е част от foundation-а, не debug екстра.
  */
 export class GameEngine {
   private state: GameState
   private rules: readonly GameRule[]
+  private gateValidator?: GateValidator
   private readonly log: EventLog<GameFact>
 
   constructor(initialState: GameState = createInitialGameState(), options: GameEngineOptions = {}) {
     this.state = initialState
     this.rules = options.rules ?? []
+    this.gateValidator = options.gateValidator
     this.log = createEventLog(options.logCapacity ?? 500)
   }
 
@@ -489,6 +510,10 @@ export class GameEngine {
     this.rules = rules
   }
 
+  setGateValidator(validator?: GateValidator): void {
+    this.gateValidator = validator
+  }
+
   reset(caseId: string | null = null): void {
     this.state = createInitialGameState(caseId)
     this.log.clear()
@@ -496,10 +521,23 @@ export class GameEngine {
 
   dispatch(command: GameCommand): DispatchResult {
     const facts: GameFact[] = []
-    const notifications: Notification[] = []
     const navigationIntents: NavigationIntent[] = []
     const queue: GameCommand[] = [command]
     let steps = 0
+
+    const enqueueEffects = (effects: readonly Effect[], source: CommandSource) => {
+      for (const effect of effects) {
+        if (isNavigationEffect(effect)) {
+          navigationIntents.push(effect)
+          continue
+        }
+
+        const next = effectToCommand(effect, source)
+        if (next) {
+          queue.push(next)
+        }
+      }
+    }
 
     while (queue.length > 0) {
       const current = queue.shift()
@@ -514,9 +552,12 @@ export class GameEngine {
         )
       }
 
-      const result = applyCommand(this.state, current)
+      const result = applyCommand(this.state, current, { validateGate: this.gateValidator })
       this.state = result.state
-      notifications.push(...result.notifications)
+
+      if (result.pendingEffects && current.type === 'SUBMIT_GATE') {
+        enqueueEffects(result.pendingEffects, `discovery:${current.gateId}`)
+      }
 
       for (const fact of result.facts) {
         facts.push(fact)
@@ -530,21 +571,11 @@ export class GameEngine {
             continue
           }
 
-          for (const effect of rule.effects(fact, this.state)) {
-            if (isNavigationEffect(effect)) {
-              navigationIntents.push(effect)
-              continue
-            }
-
-            const next = effectToCommand(effect, rule.source ?? `story:${rule.id}`)
-            if (next) {
-              queue.push(next)
-            }
-          }
+          enqueueEffects(rule.effects(fact, this.state), rule.source ?? `story:${rule.id}`)
         }
       }
     }
 
-    return { state: this.state, facts, notifications, navigationIntents }
+    return { state: this.state, facts, navigationIntents }
   }
 }

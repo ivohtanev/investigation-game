@@ -10,7 +10,7 @@ import { StoryOverlay } from './StoryOverlay'
 
 const manifest: CaseManifest = {
   manifestSchemaVersion: 1,
-  contentSchemaVersion: 1,
+  contentSchemaVersion: 2,
   id: 'demo',
   title: 'Демо случай',
   version: '0.1.0',
@@ -36,7 +36,7 @@ const story: StoryBundle = {
       kind: 'intro',
       steps: [
         { type: 'say', speakerId: 'char-a', text: 'Първи ред.' },
-        { type: 'effect', effect: { type: 'unlockApp', appId: 'email' } },
+        { type: 'effect', effect: { type: 'revealDocument', documentId: 'doc-hidden' } },
         { type: 'say', text: 'Втори ред.' },
         {
           type: 'choice',
@@ -52,7 +52,6 @@ const story: StoryBundle = {
       ],
     },
   ],
-  objectives: [],
   triggers: [],
 }
 
@@ -64,11 +63,15 @@ const content: CaseContent = {
   emails: [],
   pages: [],
   characters: [character],
+  audio: [],
+  gates: [],
   story,
   documentsById: new Map(),
   emailsById: new Map(),
   pagesById: new Map(),
   charactersById: new Map([[character.id, character]]),
+  audioById: new Map(),
+  gatesById: new Map(),
   scenesById: new Map(story.scenes.map((scene) => [scene.id, scene])),
   assetUrl: (path: string) => path,
 }
@@ -99,7 +102,7 @@ describe('StoryOverlay', () => {
 
     expect(await screen.findByText('Втори ред.')).toBeInTheDocument()
     await waitFor(() => {
-      expect(useGameStore.getState().game.phone.unlockedApps).toContain('email')
+      expect(useGameStore.getState().game.revealed.documents).toContain('doc-hidden')
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Напред' }))
@@ -123,7 +126,7 @@ describe('StoryOverlay', () => {
 
     await waitFor(() => {
       const game = useGameStore.getState().game
-      expect(game.phone.unlockedApps).toContain('email')
+      expect(game.revealed.documents).toContain('doc-hidden')
       expect(game.story.flags['accepted']).toBe(true)
       expect(game.story.flags['finished']).toBe(true)
       expect(game.story.scene).toBeUndefined()

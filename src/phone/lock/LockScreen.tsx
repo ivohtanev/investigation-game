@@ -1,13 +1,10 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { formatDeviceDate, formatDeviceTime } from '@/phone/shell/deviceClock'
-import type { LockNotification } from './types'
 import styles from './LockScreen.module.css'
 
 type LockScreenProps = {
   now: Date
-  notifications: readonly LockNotification[]
   onUnlock: () => void
-  onOpenNotification: (notification: LockNotification) => void
 }
 
 const UNLOCK_THRESHOLD_PX = 88
@@ -18,7 +15,11 @@ type DragStart = {
   y: number
 }
 
-export function LockScreen({ now, notifications, onUnlock, onOpenNotification }: LockScreenProps) {
+/**
+ * Diegetic phone lock screen (ARCHITECTURE §7.1, v2).
+ * Displays only time, date and swipe/tap unlock — no guiding notifications.
+ */
+export function LockScreen({ now, onUnlock }: LockScreenProps) {
   const dragStart = useRef<DragStart | null>(null)
   const [dragOffset, setDragOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -99,48 +100,12 @@ export function LockScreen({ now, notifications, onUnlock, onOpenNotification }:
           <p className={styles.date}>{formatDeviceDate(now)}</p>
         </div>
 
-        <div className={styles.notificationArea}>
-          {notifications.length === 0 ? (
-            <div className={styles.emptyNotifications}>
-              <span className={styles.lockBadge} aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                  <rect x="5.5" y="10" width="13" height="10" rx="2.5" />
-                  <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" strokeLinecap="round" />
-                </svg>
-              </span>
-              <p>Няма нови известия</p>
-            </div>
-          ) : (
-            notifications.map((notification) => (
-              <button
-                key={notification.id}
-                type="button"
-                className={styles.notification}
-                onClick={() => onOpenNotification(notification)}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <span className={styles.notificationIcon} aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
-                    <path
-                      d="M6.2 9.6a5.8 5.8 0 0 1 11.6 0v3.1l1.3 2.4H4.9l1.3-2.4V9.6Z"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M10 18a2.2 2.2 0 0 0 4 0" strokeLinecap="round" />
-                  </svg>
-                </span>
-                <span className={styles.notificationText}>
-                  <span className={styles.notificationTitle}>{notification.title}</span>
-                  <span className={styles.notificationBody}>{notification.body}</span>
-                </span>
-                {notification.appId && (
-                  <span className={styles.notificationChevron} aria-hidden="true">
-                    ›
-                  </span>
-                )}
-              </button>
-            ))
-          )}
-        </div>
+        <span className={styles.lockBadge} aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <rect x="5.5" y="10" width="13" height="10" rx="2.5" />
+            <path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" strokeLinecap="round" />
+          </svg>
+        </span>
 
         <button type="button" className={styles.unlock} onClick={onUnlock}>
           Плъзни нагоре или докосни

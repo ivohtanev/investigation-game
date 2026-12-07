@@ -1,26 +1,59 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useGameStore } from './store'
+import { setGameRules, useGameStore } from './store'
 
-describe('game store notifications', () => {
+describe('game store', () => {
   beforeEach(() => {
+    setGameRules([])
     useGameStore.getState().reset()
   })
 
-  it('stores dispatched notifications and dismisses them by id', () => {
-    useGameStore.getState().dispatch({ type: 'NOTIFY', title: 'Нова улика', body: 'Текст' })
+  it('updates game state and records facts after dispatch', () => {
+    const result = useGameStore.getState().dispatch({
+      type: 'READ_DOCUMENT',
+      documentId: 'doc-report',
+    })
 
-    const notifications = useGameStore.getState().notifications
-    expect(notifications).toHaveLength(1)
-    expect(notifications[0]).toMatchObject({ title: 'Нова улика', body: 'Текст' })
-
-    useGameStore.getState().dismissNotification(notifications[0]!.id)
-    expect(useGameStore.getState().notifications).toHaveLength(0)
+    expect(result.facts).toEqual([{ type: 'DOCUMENT_READ', documentId: 'doc-report' }])
+    expect(useGameStore.getState().game.reading.documents).toEqual(['doc-report'])
+    expect(useGameStore.getState().factLog).toContainEqual({
+      type: 'DOCUMENT_READ',
+      documentId: 'doc-report',
+    })
   })
 
-  it('clears notifications on reset', () => {
-    useGameStore.getState().dispatch({ type: 'NOTIFY', title: 'Нова улика', body: 'Текст' })
+  it('queues and consumes navigation intents', () => {
+    setGameRules([
+      {
+        id: 'navigate-on-flag',
+        on: 'FLAG_SET',
+        effects: () => [{ type: 'navigate', to: '/desk' }],
+      },
+    ])
+
+    useGameStore.getState().dispatch({ type: 'SET_FLAG', flag: 'go' })
+
+    expect(useGameStore.getState().navigationIntents).toEqual([{ type: 'navigate', to: '/desk' }])
+
+    useGameStore.getState().consumeNavigationIntent()
+    expect(useGameStore.getState().navigationIntents).toEqual([])
+  })
+
+  it('resets state, facts and pending navigation', () => {
+    setGameRules([
+      {
+        id: 'navigate-on-flag',
+        on: 'FLAG_SET',
+        effects: () => [{ type: 'navigate', to: '/desk' }],
+      },
+    ])
+    useGameStore.getState().dispatch({ type: 'SET_FLAG', flag: 'go' })
+
     useGameStore.getState().reset('demo')
 
-    expect(useGameStore.getState().notifications).toEqual([])
+    const state = useGameStore.getState()
+    expect(state.game.caseId).toBe('demo')
+    expect(state.game.story.flags).toEqual({})
+    expect(state.factLog).toEqual([])
+    expect(state.navigationIntents).toEqual([])
   })
 })

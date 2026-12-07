@@ -16,7 +16,7 @@ const scene: Scene = {
     { type: 'setFlag', flag: 'seen-intro', value: true },
     {
       type: 'effect',
-      effect: { type: 'startObjective', objectiveId: 'read-report' },
+      effect: { type: 'revealDocument', documentId: 'doc-hidden' },
     },
     {
       type: 'choice',
@@ -50,7 +50,7 @@ describe('story interpreter', () => {
       { type: 'setFlag', flag: 'seen-intro', value: true },
     ])
     expect(stepEffects(scene.steps[2]!)).toEqual([
-      { type: 'startObjective', objectiveId: 'read-report' },
+      { type: 'revealDocument', documentId: 'doc-hidden' },
     ])
     expect(stepEffects(scene.steps[0]!)).toEqual([])
   })
@@ -63,7 +63,7 @@ describe('story interpreter', () => {
   it('collects remaining effects for a skip, using the first choice option', () => {
     expect(remainingEffects(scene, 1)).toEqual([
       { type: 'setFlag', flag: 'seen-intro', value: true },
-      { type: 'startObjective', objectiveId: 'read-report' },
+      { type: 'revealDocument', documentId: 'doc-hidden' },
       { type: 'setFlag', flag: 'accepted', value: true },
     ])
   })

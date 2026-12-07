@@ -13,15 +13,12 @@ import {
 import type { Effect } from './types'
 
 const EFFECT_SAMPLES: { [K in Effect['type']]: Extract<Effect, { type: K }> } = {
+  revealDocument: { type: 'revealDocument', documentId: 'doc-1' },
+  revealThread: { type: 'revealThread', threadId: 'thread-1' },
+  addEmail: { type: 'addEmail', threadId: 'thread-1' },
   addEvidence: { type: 'addEvidence', evidenceId: 'ev-1' },
-  startObjective: { type: 'startObjective', objectiveId: 'obj-1' },
-  completeObjective: { type: 'completeObjective', objectiveId: 'obj-1' },
   setFlag: { type: 'setFlag', flag: 'flag-1', value: true },
   startScene: { type: 'startScene', sceneId: 'scene-1' },
-  notify: { type: 'notify', title: 'Заглавие', body: 'Текст' },
-  unlockApp: { type: 'unlockApp', appId: 'email' },
-  unlockUrl: { type: 'unlockUrl', url: 'https://example.test' },
-  addEmail: { type: 'addEmail', threadId: 'thread-1' },
   openApp: { type: 'openApp', appId: 'email' },
   navigate: { type: 'navigate', to: '/desk' },
 }
@@ -33,18 +30,19 @@ describe('терминологичен guard', () => {
     expect(EFFECT_TYPES_EXHAUSTIVE).toBe(true)
   })
 
-  it('всяка команда има дефиниран факт или е NOTIFY', () => {
+  it('всяка команда има дефиниран факт', () => {
     expect(Object.keys(COMMAND_FACT).sort()).toEqual([...COMMAND_TYPES].sort())
 
     for (const command of COMMAND_TYPES) {
       const fact = COMMAND_FACT[command]
-      if (command === 'NOTIFY') {
-        expect(fact).toBeNull()
-      } else {
-        expect(fact).not.toBeNull()
-        expect(FACT_TYPES).toContain(fact)
+      const facts = Array.isArray(fact) ? fact : [fact]
+      expect(facts.length).toBeGreaterThan(0)
+      for (const entry of facts) {
+        expect(FACT_TYPES).toContain(entry)
       }
     }
+
+    expect(COMMAND_FACT.SUBMIT_GATE).toEqual(['GATE_SOLVED', 'GATE_REJECTED'])
   })
 
   it('всеки не-навигационен ефект сочи към съществуваща команда', () => {
@@ -69,8 +67,29 @@ describe('терминологичен guard', () => {
     }
   })
 
-  it('не използва забранените UNLOCK_EVIDENCE / EVIDENCE_UNLOCKED', () => {
-    expect(COMMAND_TYPES as readonly string[]).not.toContain('UNLOCK_EVIDENCE')
-    expect(FACT_TYPES as readonly string[]).not.toContain('EVIDENCE_UNLOCKED')
+  it('не използва забранените v1 типове', () => {
+    const commands = COMMAND_TYPES as readonly string[]
+    const facts = FACT_TYPES as readonly string[]
+    const effects = EFFECT_TYPES as readonly string[]
+
+    for (const forbidden of [
+      'START_OBJECTIVE',
+      'COMPLETE_OBJECTIVE',
+      'NOTIFY',
+      'UNLOCK_APP',
+      'UNLOCK_URL',
+    ]) {
+      expect(commands).not.toContain(forbidden)
+    }
+
+    expect(facts).not.toContain('OBJECTIVE_STARTED')
+    expect(facts).not.toContain('OBJECTIVE_COMPLETED')
+    expect(facts).not.toContain('APP_UNLOCKED')
+    expect(facts).not.toContain('URL_UNLOCKED')
+    expect(effects).not.toContain('notify')
+    expect(effects).not.toContain('startObjective')
+    expect(effects).not.toContain('completeObjective')
+    expect(effects).not.toContain('unlockApp')
+    expect(effects).not.toContain('unlockUrl')
   })
 })

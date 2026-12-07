@@ -1,33 +1,37 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
+  parseAudioClipData,
   parseCharacterData,
   parseDocumentSource,
   parseEmailThreadSource,
+  parseGateData,
   parseWebPageSource,
 } from '../src/domain/content/parse.ts'
 import {
   caseManifestSchema,
+  type AudioClip,
   type CaseManifest,
   type Character,
   type Document,
   type EmailThread,
+  type Gate,
+  type StoryEffect,
   type WebPage,
 } from '../src/domain/content/schemas.ts'
-import {
-  storyBundleSchema,
-  type StoryBundle,
-  type StoryEffect,
-} from '../src/domain/content/storySchemas.ts'
+import { storyBundleSchema, type StoryBundle } from '../src/domain/content/storySchemas.ts'
 import { FACT_TYPES } from '../src/domain/game/terminology.ts'
+import { INERT_READING_FACTS } from '../src/domain/game/types.ts'
 
 export type CaseIndex = {
   caseId: string
-  contentSchemaVersion: 1
+  contentSchemaVersion: 2
   documents: string[]
   emails: string[]
   pages: string[]
   characters: string[]
+  audio: string[]
+  gates: string[]
   story: boolean
 }
 
@@ -39,16 +43,20 @@ export type CaseValidation = {
   emails: EmailThread[]
   pages: WebPage[]
   characters: Character[]
+  audio: AudioClip[]
+  gates: Gate[]
   story?: StoryBundle
   index: CaseIndex
   issues: string[]
 }
 
-const DOCUMENT_FOLDERS = [
+const FOLDERS = [
   { dir: 'documents', extension: '.md' },
   { dir: 'emails', extension: '.md' },
   { dir: 'web', extension: '.md' },
   { dir: 'characters', extension: '.json' },
+  { dir: 'audio', extension: '.json' },
+  { dir: 'gates', extension: '.json' },
 ] as const
 
 function errorMessage(error: unknown): string {
@@ -75,25 +83,35 @@ async function listIds(caseDir: string, dir: string, extension: string): Promise
     .sort()
 }
 
+function collectDirectiveAttributes(body: string, name: string): Record<string, string>[] {
+  const pattern = new RegExp(`:::${name}\\{([^}]*)\\}`, 'g')
+  const attrPattern = /([a-zA-Z0-9_-]+)="([^"]+)"/g
+  const results: Record<string, string>[] = []
+
+  for (const match of body.matchAll(pattern)) {
+    const raw = match[1] ?? ''
+    const attrs: Record<string, string> = {}
+    for (const attr of raw.matchAll(attrPattern)) {
+      if (attr[1] && attr[2] !== undefined) {
+        attrs[attr[1]] = attr[2]
+      }
+    }
+    results.push(attrs)
+  }
+
+  return results
+}
+
 async function checkFigureAssets(
   caseDir: string,
   sourceFile: string,
   body: string,
   issues: string[],
 ): Promise<void> {
-  const figurePattern = /:::figure\{([^}]*)\}/g
-  const srcPattern = /src="([^"]+)"/g
-
-  for (const figure of body.matchAll(figurePattern)) {
-    const attributes = figure[1] ?? ''
-    for (const src of attributes.matchAll(srcPattern)) {
-      const assetPath = src[1]
-      if (!assetPath) {
-        continue
-      }
-      await stat(path.join(caseDir, assetPath)).catch(() => {
-        issues.push(`${sourceFile}: missing figure asset "${assetPath}"`)
-      })
+  for (const attrs of collectDirectiveAttributes(body, 'figure')) {
+    const assetPath = attrs['src']
+    if (assetPath) {
+      await checkAsset(caseDir, sourceFile, assetPath, issues)
     }
   }
 }
@@ -113,14 +131,16 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     issues.push(`case.json: ${errorMessage(error)}`)
   }
 
-  const [documentIds, emailIds, pageIds, characterIds] = await Promise.all(
-    DOCUMENT_FOLDERS.map((folder) => listIds(caseDir, folder.dir, folder.extension)),
+  const [documentIds, emailIds, pageIds, characterIds, audioIds, gateIds] = await Promise.all(
+    FOLDERS.map((folder) => listIds(caseDir, folder.dir, folder.extension)),
   )
 
   const documents: Document[] = []
   const emails: EmailThread[] = []
   const pages: WebPage[] = []
   const characters: Character[] = []
+  const audio: AudioClip[] = []
+  const gates: Gate[] = []
 
   for (const id of documentIds ?? []) {
     const file = `documents/${id}.md`
@@ -158,10 +178,36 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     }
   }
 
+  for (const id of audioIds ?? []) {
+    const file = `audio/${id}.json`
+    try {
+      audio.push(parseAudioClipData(id, await readJson(path.join(caseDir, file))))
+    } catch (error) {
+      issues.push(`${file}: ${errorMessage(error)}`)
+    }
+  }
+
+  for (const id of gateIds ?? []) {
+    const file = `gates/${id}.json`
+    try {
+      gates.push(parseGateData(id, await readJson(path.join(caseDir, file))))
+    } catch (error) {
+      issues.push(`${file}: ${errorMessage(error)}`)
+    }
+  }
+
   let story: StoryBundle | undefined
   const storyFile = 'story/story.json'
   try {
-    story = storyBundleSchema.parse(await readJson(path.join(caseDir, storyFile)))
+    const rawStory = await readJson(path.join(caseDir, storyFile))
+    if (
+      typeof rawStory === 'object' &&
+      rawStory !== null &&
+      'objectives' in (rawStory as Record<string, unknown>)
+    ) {
+      issues.push(`${storyFile}: "objectives" are removed in contentSchemaVersion 2 (REWORK)`)
+    }
+    story = storyBundleSchema.parse(rawStory)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
       issues.push(`${storyFile}: ${errorMessage(error)}`)
@@ -182,15 +228,21 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   emails.forEach((thread) => register(thread.id, `email ${thread.id}`))
   pages.forEach((page) => register(page.id, `page ${page.id}`))
   characters.forEach((character) => register(character.id, `character ${character.id}`))
+  audio.forEach((clip) => register(clip.id, `audio ${clip.id}`))
+  gates.forEach((gate) => register(gate.id, `gate ${gate.id}`))
   story?.scenes.forEach((scene) => register(scene.id, `scene ${scene.id}`))
-  story?.objectives.forEach((objective) => register(objective.id, `objective ${objective.id}`))
   story?.triggers.forEach((trigger) => register(trigger.id, `trigger ${trigger.id}`))
 
   const characterIdSet = new Set(characters.map((character) => character.id))
   const documentIdSet = new Set(documents.map((document) => document.id))
   const emailIdSet = new Set(emails.map((thread) => thread.id))
+  const pageIdSet = new Set(pages.map((page) => page.id))
+  const audioIdSet = new Set(audio.map((clip) => clip.id))
+  const gateIdSet = new Set(gates.map((gate) => gate.id))
   const sceneIdSet = new Set(story?.scenes.map((scene) => scene.id) ?? [])
-  const objectiveIdSet = new Set(story?.objectives.map((objective) => objective.id) ?? [])
+
+  const revealedDocuments = new Set<string>()
+  const revealedThreads = new Set<string>()
 
   const checkDocumentReference = (file: string, id: string | undefined, label: string) => {
     if (id && !documentIdSet.has(id)) {
@@ -198,25 +250,58 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     }
   }
 
+  const checkBodyDirectives = (file: string, body: string) => {
+    for (const attrs of collectDirectiveAttributes(body, 'audio')) {
+      const clipId = attrs['id']
+      if (!clipId || !audioIdSet.has(clipId)) {
+        issues.push(`${file}: :::audio references missing clip "${clipId ?? ''}"`)
+      }
+    }
+    for (const attrs of collectDirectiveAttributes(body, 'gate')) {
+      const gateId = attrs['id']
+      if (!gateId || !gateIdSet.has(gateId)) {
+        issues.push(`${file}: :::gate references missing gate "${gateId ?? ''}"`)
+      }
+    }
+  }
+
+  for (const clip of audio) {
+    const file = `audio/${clip.id}.json`
+    await checkAsset(caseDir, file, clip.src, issues)
+    await checkAsset(caseDir, file, clip.captionsSrc, issues)
+  }
+
   for (const document of documents) {
     const file = `documents/${document.id}.md`
     if (document.authorId && !characterIdSet.has(document.authorId)) {
       issues.push(`${file}: unknown authorId "${document.authorId}"`)
     }
-    document.attachments?.forEach((id) => checkDocumentReference(file, id, 'attachment'))
+    if (document.gateId && !gateIdSet.has(document.gateId)) {
+      issues.push(`${file}: unknown gateId "${document.gateId}"`)
+    }
+    if (document.audioId && !audioIdSet.has(document.audioId)) {
+      issues.push(`${file}: unknown audioId "${document.audioId}"`)
+    }
+    document.attachments?.forEach((id) => {
+      checkDocumentReference(file, id, 'attachment')
+      revealedDocuments.add(id)
+    })
     if (document.coverAsset) {
       await checkAsset(caseDir, file, document.coverAsset.path, issues)
     }
     await checkFigureAssets(caseDir, file, document.body, issues)
+    checkBodyDirectives(file, document.body)
   }
 
   for (const thread of emails) {
     const file = `emails/${thread.id}.md`
-    thread.messages.forEach((message) => {
-      message.attachments?.forEach((id) =>
-        checkDocumentReference(file, id, `message ${message.id}`),
-      )
-    })
+    for (const message of thread.messages) {
+      message.attachments?.forEach((id) => {
+        checkDocumentReference(file, id, `message ${message.id}`)
+        revealedDocuments.add(id)
+      })
+      checkBodyDirectives(file, message.body)
+    }
   }
 
   for (const character of characters) {
@@ -226,15 +311,28 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   }
 
   for (const page of pages) {
-    await checkFigureAssets(caseDir, `web/${page.id}.md`, page.body, issues)
+    const file = `web/${page.id}.md`
+    if (page.gateId && !gateIdSet.has(page.gateId)) {
+      issues.push(`${file}: unknown gateId "${page.gateId}"`)
+    }
+    await checkFigureAssets(caseDir, file, page.body, issues)
+    checkBodyDirectives(file, page.body)
   }
 
   const checkEffectReferences = (file: string, effect: StoryEffect) => {
     switch (effect.type) {
-      case 'startObjective':
-      case 'completeObjective':
-        if (!objectiveIdSet.has(effect.objectiveId)) {
-          issues.push(`${file}: unknown objective "${effect.objectiveId}"`)
+      case 'revealDocument':
+        if (!documentIdSet.has(effect.documentId)) {
+          issues.push(`${file}: unknown document "${effect.documentId}"`)
+        } else {
+          revealedDocuments.add(effect.documentId)
+        }
+        break
+      case 'revealThread':
+        if (!emailIdSet.has(effect.threadId)) {
+          issues.push(`${file}: unknown email thread "${effect.threadId}"`)
+        } else {
+          revealedThreads.add(effect.threadId)
         }
         break
       case 'startScene':
@@ -245,11 +343,21 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
       case 'addEmail':
         if (!emailIdSet.has(effect.threadId)) {
           issues.push(`${file}: unknown email thread "${effect.threadId}"`)
+        } else {
+          revealedThreads.add(effect.threadId)
         }
         break
       default:
         break
     }
+  }
+
+  for (const gate of gates) {
+    const file = `gates/${gate.id}.json`
+    if (gate.successPageId && !pageIdSet.has(gate.successPageId)) {
+      issues.push(`${file}: unknown successPageId "${gate.successPageId}"`)
+    }
+    gate.onSuccess.forEach((effect) => checkEffectReferences(file, effect))
   }
 
   for (const scene of story?.scenes ?? []) {
@@ -280,31 +388,64 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
 
   for (const trigger of story?.triggers ?? []) {
     const file = `story/story.json#trigger:${trigger.id}`
-    if (trigger.on !== '*' && !FACT_TYPES.includes(trigger.on as (typeof FACT_TYPES)[number])) {
+    if ((INERT_READING_FACTS as readonly string[]).includes(trigger.on)) {
+      issues.push(`${file}: trigger cannot react to inert reading fact "${trigger.on}"`)
+    } else if (
+      trigger.on !== '*' &&
+      !FACT_TYPES.includes(trigger.on as (typeof FACT_TYPES)[number])
+    ) {
       issues.push(`${file}: unknown fact type "${trigger.on}"`)
     }
     trigger.run.forEach((effect) => checkEffectReferences(file, effect))
   }
 
-  if (manifest) {
-    if (!story) {
-      issues.push('story/story.json: entry scene file is missing')
-    } else if (!sceneIdSet.has(manifest.entry.introSceneId)) {
-      issues.push(`story/story.json: entry scene "${manifest.entry.introSceneId}" is missing`)
+  for (const document of documents) {
+    if (document.placement === 'hidden' && !revealedDocuments.has(document.id)) {
+      issues.push(
+        `documents/${document.id}.md: hidden document is not attached or revealed by any gate/scene`,
+      )
     }
+  }
+
+  for (const thread of emails) {
+    if (thread.hidden && !revealedThreads.has(thread.id)) {
+      issues.push(`emails/${thread.id}.md: hidden email thread is not revealed by any gate/scene`)
+    }
+  }
+
+  if (manifest?.entry.introSceneId && !sceneIdSet.has(manifest.entry.introSceneId)) {
+    issues.push(`story/story.json: entry introSceneId "${manifest.entry.introSceneId}" is missing`)
+  }
+  if (manifest?.entry.outroSceneId && !sceneIdSet.has(manifest.entry.outroSceneId)) {
+    issues.push(`story/story.json: entry outroSceneId "${manifest.entry.outroSceneId}" is missing`)
   }
 
   const index: CaseIndex = {
     caseId,
-    contentSchemaVersion: 1,
+    contentSchemaVersion: 2,
     documents: documents.map((document) => document.id).sort(),
     emails: emails.map((thread) => thread.id).sort(),
     pages: pages.map((page) => page.id).sort(),
     characters: characters.map((character) => character.id).sort(),
+    audio: audio.map((clip) => clip.id).sort(),
+    gates: gates.map((gate) => gate.id).sort(),
     story: story !== undefined,
   }
 
-  return { caseDir, caseId, manifest, documents, emails, pages, characters, story, index, issues }
+  return {
+    caseDir,
+    caseId,
+    manifest,
+    documents,
+    emails,
+    pages,
+    characters,
+    audio,
+    gates,
+    story,
+    index,
+    issues,
+  }
 }
 
 async function checkAsset(

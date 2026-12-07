@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  audioClipSchema,
   caseManifestSchema,
   characterSchema,
   conditionSchema,
   documentSchema,
   emailThreadSchema,
+  gateSchema,
   webPageSchema,
 } from './schemas'
 
@@ -30,14 +32,12 @@ const validThread = {
       body: 'Текст на съобщението.',
     },
   ],
-  unlockCondition: {
-    all: [{ flag: 'case-opened' }, { not: { documentRead: 'doc-report' } }],
-  },
+  hidden: true,
 }
 
 const validManifest = {
   manifestSchemaVersion: 1,
-  contentSchemaVersion: 1,
+  contentSchemaVersion: 2,
   id: 'perfect-neighbor',
   title: 'The Perfect Neighbor',
   version: '0.1.0',
@@ -64,6 +64,18 @@ describe('Document', () => {
     expect(parsed.type).toBe('report')
   })
 
+  it('приема hidden placement и gate/audio референции', () => {
+    const parsed = documentSchema.parse({
+      ...validDocument,
+      placement: 'hidden',
+      gateId: 'gate-admin',
+      audioId: 'audio-dispatch',
+    })
+    expect(parsed.placement).toBe('hidden')
+    expect(parsed.gateId).toBe('gate-admin')
+    expect(parsed.audioId).toBe('audio-dispatch')
+  })
+
   it('отхвърля невалиден ID', () => {
     const result = documentSchema.safeParse({ ...validDocument, id: 'Doc-Report' })
     expect(result.success).toBe(false)
@@ -76,20 +88,86 @@ describe('Document', () => {
 })
 
 describe('EmailThread', () => {
-  it('приема валиден thread с условие', () => {
+  it('приема валиден hidden thread', () => {
     const parsed = emailThreadSchema.parse(validThread)
     expect(parsed.messages).toHaveLength(1)
-    expect(parsed.unlockCondition).toBeDefined()
+    expect(parsed.hidden).toBe(true)
   })
 
   it('отхвърля thread без съобщения', () => {
     const result = emailThreadSchema.safeParse({ ...validThread, messages: [] })
     expect(result.success).toBe(false)
   })
+})
 
+describe('Condition', () => {
   it('отхвърля празно условие', () => {
     const result = conditionSchema.safeParse({})
     expect(result.success).toBe(false)
+  })
+
+  it('отхвърля condition, базиран на прочетено съдържание', () => {
+    const result = conditionSchema.safeParse({ documentRead: 'doc-report' })
+    expect(result.success).toBe(false)
+  })
+
+  it('приема flag, gate и evidence', () => {
+    expect(conditionSchema.safeParse({ flag: 'case-opened' }).success).toBe(true)
+    expect(conditionSchema.safeParse({ gateSolved: 'gate-admin' }).success).toBe(true)
+    expect(conditionSchema.safeParse({ evidence: 'ev-door' }).success).toBe(true)
+  })
+})
+
+describe('Gate', () => {
+  it('изисква username за credentials', () => {
+    const result = gateSchema.safeParse({
+      id: 'gate-admin',
+      kind: 'credentials',
+      secret: '2054-4b',
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('приема credentials с username', () => {
+    const parsed = gateSchema.parse({
+      id: 'gate-admin',
+      kind: 'credentials',
+      username: 'wade',
+      secret: '2054-4b',
+      onSuccess: [{ type: 'revealDocument', documentId: 'doc-hidden' }],
+    })
+    expect(parsed.username).toBe('wade')
+    expect(parsed.onSuccess).toHaveLength(1)
+  })
+
+  it('приема passcode без username', () => {
+    const parsed = gateSchema.parse({
+      id: 'gate-door',
+      kind: 'passcode',
+      secret: '1947',
+    })
+    expect(parsed.username).toBeUndefined()
+  })
+})
+
+describe('AudioClip', () => {
+  it('изисква субтитри', () => {
+    const result = audioClipSchema.safeParse({
+      id: 'audio-call',
+      title: 'Запис',
+      src: 'media/call.ogg',
+    })
+    expect(result.success).toBe(false)
+  })
+
+  it('приема запис с WebVTT субтитри', () => {
+    const parsed = audioClipSchema.parse({
+      id: 'audio-call',
+      title: 'Запис',
+      src: 'media/call.ogg',
+      captionsSrc: 'media/call.vtt',
+    })
+    expect(parsed.captionsSrc).toBe('media/call.vtt')
   })
 })
 
@@ -117,13 +195,31 @@ describe('WebPage', () => {
     })
     expect(parsed.site.name).toBe('Example News')
   })
+
+  it('приема страница със gate', () => {
+    const parsed = webPageSchema.parse({
+      id: 'page-admin',
+      url: 'https://news.example/perfect-neighbor/admin',
+      title: 'Админ',
+      site: { name: 'Example News' },
+      gateId: 'gate-admin',
+      body: 'Текст.',
+    })
+    expect(parsed.gateId).toBe('gate-admin')
+  })
 })
 
 describe('CaseManifest', () => {
-  it('приема валиден manifest', () => {
+  it('приема валиден manifest за content schema v2', () => {
     const parsed = caseManifestSchema.parse(validManifest)
     expect(parsed.id).toBe('perfect-neighbor')
+    expect(parsed.contentSchemaVersion).toBe(2)
     expect(parsed.bundle?.bytes).toBe(123456)
+  })
+
+  it('отхвърля content schema v1', () => {
+    const result = caseManifestSchema.safeParse({ ...validManifest, contentSchemaVersion: 1 })
+    expect(result.success).toBe(false)
   })
 
   it('отхвърля невалиден SHA-256', () => {

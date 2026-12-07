@@ -7,6 +7,8 @@ import remarkGfm from 'remark-gfm'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { evaluateCondition } from '@/domain/content/conditions'
 import { useGameStore } from '@/domain/game/store'
+import { AudioPlayer } from '@/renderers/audio/AudioPlayer'
+import { GateForm } from '@/renderers/gate/GateForm'
 import styles from './MarkdownView.module.css'
 
 type MarkdownViewProps = {
@@ -29,6 +31,8 @@ const DIRECTIVE_TAGS: Record<string, 'aside' | 'div' | 'figure'> = {
   note: 'aside',
   redact: 'div',
   figure: 'figure',
+  audio: 'div',
+  gate: 'div',
 }
 
 function directiveText(children: DirectiveNode[] | undefined): string {
@@ -94,8 +98,10 @@ const sanitizeSchema = {
       ...(defaultSchema.attributes?.div ?? []),
       'className',
       'data-directive',
+      'data-id',
       'data-title',
       'data-until',
+      'data-caption',
     ],
     aside: [
       ...(defaultSchema.attributes?.aside ?? []),
@@ -184,6 +190,25 @@ function MarkdownFigure({ children, className, node: _node, ...props }: FigurePr
 
 function MarkdownDiv({ children, className, node: _node, ...props }: DivProps) {
   const directive = dataAttribute(props, 'directive')
+  const { gatesById } = useCaseContent()
+  const solvedGates = useGameStore((state) => state.game.gates.solved)
+
+  if (directive === 'audio') {
+    const clipId = dataAttribute(props, 'id')
+    const caption = dataAttribute(props, 'caption')
+    if (clipId) {
+      return <AudioPlayer clipId={clipId} caption={caption} />
+    }
+  }
+
+  if (directive === 'gate') {
+    const gateId = dataAttribute(props, 'id')
+    const gate = gateId ? gatesById?.get(gateId) : undefined
+    if (gate && !solvedGates.includes(gate.id)) {
+      return <GateForm gate={gate} />
+    }
+    return <div className={className}>{children}</div>
+  }
 
   if (directive === 'redact') {
     return (
@@ -203,7 +228,11 @@ function MarkdownDiv({ children, className, node: _node, ...props }: DivProps) {
 function RedactedBlock({ children, className, ...props }: DivProps & { children?: ReactNode }) {
   const { game } = useGameStore()
   const until = dataAttribute(props, 'until')
-  const condition = until?.startsWith('flag:') ? { flag: until.slice(5) } : undefined
+  const condition = until?.startsWith('flag:')
+    ? { flag: until.slice(5) }
+    : until?.startsWith('gate:')
+      ? { gateSolved: until.slice(5) }
+      : undefined
   const revealed = evaluateCondition(condition, game)
 
   if (revealed) {

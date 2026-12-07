@@ -4,7 +4,6 @@ title: "Имот: „Мейпъл Крийк“, сграда 4, ап. 4Б"
 site:
   name: "Окръжни архиви на Бел"
   theme: registry
-unlockedByDefault: true
 links:
   - label: "Доклад за инцидент 2023-0602-4B"
     url: "https://records.bellcounty.example/incident/2023-0602-4b"

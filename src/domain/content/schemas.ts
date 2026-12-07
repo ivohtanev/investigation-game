@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 /**
- * Zod схеми за декларативното съдържание (ARCHITECTURE §9).
+ * Zod схеми за декларативното съдържание (ARCHITECTURE §9, v2 Discovery-First).
  *
  * Всичко се валидира при зареждане. Схемите са версионирани глобално чрез
- * `contentSchemaVersion` (виж §12.6), а не поотделно за всяка entity.
+ * `contentSchemaVersion` (виж §12.6).
  */
 
 export const idSchema = z
@@ -26,22 +26,35 @@ export const assetRefSchema = z.object({
 
 export type AssetRef = z.infer<typeof assetRefSchema>
 
+export const effectSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('revealDocument'), documentId: idSchema }),
+  z.object({ type: z.literal('revealThread'), threadId: idSchema }),
+  z.object({ type: z.literal('addEmail'), threadId: idSchema }),
+  z.object({ type: z.literal('addEvidence'), evidenceId: idSchema }),
+  z.object({ type: z.literal('setFlag'), flag: z.string().min(1), value: z.unknown().optional() }),
+  z.object({ type: z.literal('startScene'), sceneId: idSchema }),
+  z.object({
+    type: z.literal('openApp'),
+    appId: idSchema,
+    route: z.string().min(1).optional(),
+  }),
+  z.object({ type: z.literal('navigate'), to: z.string().min(1) }),
+])
+
+export type StoryEffect = z.infer<typeof effectSchema>
+
 /**
- * Условие за отключване/завършване. Рекурсивно: all/any/not.
- * Празно условие е забранено — то винаги би било true и това е лесен source of bugs.
+ * Условие за диегетично разкриване/правила (напр. redaction по flag или решен gate).
+ * Наблюдателните reading полета са забранени (Inert Reading Invariant, §6.1).
  */
 export type Condition = {
   all?: Condition[]
   any?: Condition[]
   not?: Condition
   flag?: string
-  documentRead?: string
-  emailRead?: string
-  pageVisited?: string
+  gateSolved?: string
   evidence?: string
   connection?: { from: string; to: string; relationId?: string }
-  deductionSolved?: string
-  objectiveDone?: string
 }
 
 export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
@@ -51,9 +64,7 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
       any: z.array(conditionSchema).optional(),
       not: conditionSchema.optional(),
       flag: z.string().min(1).optional(),
-      documentRead: idSchema.optional(),
-      emailRead: z.string().min(1).optional(),
-      pageVisited: idSchema.optional(),
+      gateSolved: idSchema.optional(),
       evidence: idSchema.optional(),
       connection: z
         .object({
@@ -62,8 +73,6 @@ export const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
           relationId: idSchema.optional(),
         })
         .optional(),
-      deductionSolved: idSchema.optional(),
-      objectiveDone: idSchema.optional(),
     })
     .refine((value) => Object.values(value).some((entry) => entry !== undefined), {
       message: 'Условието трябва да съдържа поне един оператор',
@@ -79,9 +88,10 @@ export const documentTypeSchema = z.enum([
   'photo',
   'note',
   'webpage',
+  'audio',
 ])
 
-export const placementSchema = z.enum(['desk', 'phone', 'both'])
+export const placementSchema = z.enum(['desk', 'phone', 'both', 'hidden'])
 
 export const documentSchema = z.object({
   id: idSchema,
@@ -90,7 +100,9 @@ export const documentSchema = z.object({
   authorId: idSchema.optional(),
   date: isoDateSchema.optional(),
   placement: placementSchema,
+  gateId: idSchema.optional(),
   coverAsset: assetRefSchema.optional(),
+  audioId: idSchema.optional(),
   body: z.string(),
   attachments: z.array(idSchema).optional(),
   tags: z.array(z.string()).optional(),
@@ -98,6 +110,42 @@ export const documentSchema = z.object({
 })
 
 export type Document = z.infer<typeof documentSchema>
+
+export const audioClipSchema = z.object({
+  id: idSchema,
+  title: z.string().min(1),
+  src: z.string().min(1),
+  captionsSrc: z.string().min(1),
+  durationSec: z.number().positive().optional(),
+  transcript: z.string().optional(),
+})
+
+export type AudioClip = z.infer<typeof audioClipSchema>
+
+export const gateSchema = z
+  .object({
+    id: idSchema,
+    kind: z.enum(['credentials', 'passcode']),
+    username: z.string().min(1).optional(),
+    secret: z.string().min(1),
+    caseSensitive: z.boolean().optional(),
+    title: z.string().min(1).optional(),
+    prompt: z.string().min(1).optional(),
+    failureMessage: z.string().min(1).optional(),
+    successPageId: idSchema.optional(),
+    onSuccess: z.array(effectSchema).default([]),
+  })
+  .superRefine((gate, ctx) => {
+    if (gate.kind === 'credentials' && !gate.username) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['username'],
+        message: 'Логин бариерата (credentials) изисква username',
+      })
+    }
+  })
+
+export type Gate = z.infer<typeof gateSchema>
 
 export const linkSchema = z.object({
   label: z.string().min(1),
@@ -122,7 +170,7 @@ export const emailThreadSchema = z.object({
   participants: z.array(z.string().min(1)).min(1),
   subject: z.string().min(1),
   messages: z.array(emailMessageSchema).min(1),
-  unlockCondition: conditionSchema.optional(),
+  hidden: z.boolean().optional(),
 })
 
 export type EmailThread = z.infer<typeof emailThreadSchema>
@@ -142,7 +190,6 @@ export const characterSchema = z.object({
     })
     .optional(),
   tags: z.array(z.string()).optional(),
-  secrets: z.array(z.string()).optional(),
 })
 
 export type Character = z.infer<typeof characterSchema>
@@ -150,14 +197,16 @@ export type Character = z.infer<typeof characterSchema>
 export const webPageSchema = z.object({
   id: idSchema,
   url: z.string().min(1),
+  aliases: z.array(z.string().min(1)).optional(),
   title: z.string().min(1),
   site: z.object({
     name: z.string().min(1),
     theme: z.string().optional(),
   }),
+  gateId: idSchema.optional(),
   body: z.string(),
   links: z.array(linkSchema).optional(),
-  unlockedByDefault: z.boolean().optional(),
+  notFoundMessage: z.string().min(1).optional(),
 })
 
 export type WebPage = z.infer<typeof webPageSchema>
@@ -175,7 +224,7 @@ export const sha256Schema = z
 
 export const caseManifestSchema = z.object({
   manifestSchemaVersion: z.literal(1),
-  contentSchemaVersion: z.literal(1),
+  contentSchemaVersion: z.literal(2),
   id: idSchema,
   title: z.string().min(1),
   version: semverSchema,
@@ -186,9 +235,12 @@ export const caseManifestSchema = z.object({
   locales: z.array(z.string().min(2)).min(1),
   cover: assetRefSchema.optional(),
   entry: z.object({
-    introSceneId: idSchema,
     deskId: idSchema,
+    introSceneId: idSchema.optional(),
+    outroSceneId: idSchema.optional(),
+    startUrl: z.string().min(1).optional(),
   }),
+  solutionId: idSchema.optional(),
   bundle: z
     .object({
       file: z.string().min(1),

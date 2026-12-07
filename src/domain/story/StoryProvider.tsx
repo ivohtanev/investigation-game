@@ -1,13 +1,13 @@
 import { useEffect, type PropsWithChildren } from 'react'
 import { useCaseContent } from '@/domain/content/useCaseContent'
-import { setGameRules, useGameStore } from '@/domain/game/store'
+import { createGateValidator } from '@/domain/discovery/gates'
+import { setGameRules, setGateValidator, useGameStore } from '@/domain/game/store'
 import { buildStoryRules } from './rules'
 import { StoryOverlay } from './StoryOverlay'
-import { StoryToasts } from './StoryToasts'
 
 /**
- * Connects case story content to the game engine and presents the active
- * scene. Rules are installed only while the case is mounted.
+ * Connects case story scenes and discovery gates to the game engine.
+ * Rules and gate validators are installed only while the case is mounted.
  */
 export function StoryProvider({ children }: PropsWithChildren) {
   const content = useCaseContent()
@@ -18,7 +18,13 @@ export function StoryProvider({ children }: PropsWithChildren) {
   const introSceneId = content.manifest.entry.introSceneId
 
   useEffect(() => {
+    setGateValidator(createGateValidator(content.gatesById ?? new Map()))
+    return () => setGateValidator(undefined)
+  }, [content.gatesById])
+
+  useEffect(() => {
     if (!story) {
+      setGameRules([])
       return
     }
 
@@ -27,7 +33,7 @@ export function StoryProvider({ children }: PropsWithChildren) {
   }, [story])
 
   useEffect(() => {
-    if (!story || scene || completedScenes.includes(introSceneId)) {
+    if (!story || !introSceneId || scene || completedScenes.includes(introSceneId)) {
       return
     }
     if (!content.scenesById.has(introSceneId)) {
@@ -41,7 +47,6 @@ export function StoryProvider({ children }: PropsWithChildren) {
     <>
       {children}
       {story && <StoryOverlay />}
-      <StoryToasts />
     </>
   )
 }

@@ -3,37 +3,33 @@
 ## Status
 
 - M1 Core UI: complete and merged.
-- M2 Content: complete and merged (PR #2).
-- M3 Story: in progress on `feature/m3-story-system` (PR #4, base `main`).
-- Quality gates pass: `case:validate`, `typecheck`, `lint`, `format:check`,
-  `test` (75 tests) and `build`.
+- M2 Content: complete and merged.
+- M3 Discovery (v2 rework): implemented on `gemini-M3-remaining`, awaiting review.
+- Quality gates pass: `case:validate`, `case:pack`, `typecheck`, `lint`,
+  `format:check`, `test` (111 tests) and `build`.
 
-## M3 delivered
+## M3 v2 delivered
 
-- Story content: Zod schemas and loader for `story/story.json`
-  (scenes, objectives, triggers).
-- Story Interpreter: pure cursor, step, choice and remaining-effects helpers.
-- Story rules: triggers on facts with `match`/`when`, plus automatic objective
-  completion from `completeWhen`.
-- `StoryProvider`: installs rules per case and auto-starts the intro scene.
-- `StoryOverlay` presenter: `say`, `show`, `wait`, `setFlag`, `effect` and
-  `choice` steps, skip with confirmation, speaker portraits.
-- Animation Controller: GSAP timelines for scene content, figures, choices and
-  speakers, skipped under `prefers-reduced-motion`.
-- `StoryToasts`: story notifications outside Game State, auto-dismiss.
-- `NavigationController`: executes navigation intents emitted by story effects.
-- `ObjectiveTracker` on the desk.
-- Story-driven app unlocks: content apps start locked and the intro unlocks them.
-- Demo case story: intro scene with background and photo step, 2 objectives,
-  2 triggers; intro desk SVG and Marshal portrait.
+- Content schema v2: hidden placement, audio clips, web pages, credentials and
+  passcode gates, manifest entry points for intro/outro and start URL.
+- Discovery: URL normalization and aliases, gate validation in the command
+  processor, hidden documents/threads/photos, audio player with WebVTT captions.
+- Rework: removed objectives, objective tracker, story toasts and notifications,
+  app unlocks, unread badges and browser bookmarks.
+- Reading facts (`DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED`) are
+  inert; rules and the case validator reject triggers based on them.
+- Demo case v2: public archive → dispatch audio → `/admin` login → hidden
+  dispatch note; credentials are derived from separate documents.
+- Tests cover URL matching, gate behaviour, VTT parsing, hidden filtering and
+  inert reading rules.
 
 ## Remaining
 
-- Scene cursor save/replay arrives with Persistence (M5).
-- The intro does not yet auto-navigate to the desk after its last step.
-- Phone notification badge and deep links from story notifications are not
-  wired into the lock screen yet.
+- M4: evidence board, solution form and validation, outro flow.
+- M5: persistence, autosave and replay; gate attempts currently live in memory.
+- The demo audio track is a synthetic placeholder with authored WebVTT; replace
+  it with recorded speech before release.
 
 ## Next
 
-- Review PR #4, then close the remaining Story items.
+- Review/merge the M3 branch, then start M4.

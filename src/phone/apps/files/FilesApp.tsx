@@ -26,10 +26,14 @@ export default function FilesApp() {
 
 function FilesScreen() {
   const { documents } = useCaseContent()
-  const readDocuments = useGameStore((state) => state.game.reading.documents)
+  const revealedDocuments = useGameStore((state) => state.game.revealed.documents)
   const { caseId } = useParams()
   const { openAppRoute } = usePhoneNavigation(caseId ?? '')
-  const available = documents.filter((document) => document.placement !== 'desk')
+  const available = documents.filter(
+    (document) =>
+      document.placement !== 'desk' &&
+      (document.placement !== 'hidden' || revealedDocuments.includes(document.id)),
+  )
 
   if (available.length === 0) {
     return <p className={styles.empty}>Няма документи в телефона.</p>
@@ -48,26 +52,17 @@ function FilesScreen() {
         return (
           <section key={type} className={styles.group} aria-label={DOCUMENT_TYPE_LABELS[type]}>
             <h2 className={styles.groupTitle}>{DOCUMENT_TYPE_LABELS[type]}</h2>
-            {group.map((document) => {
-              const unread = !readDocuments.includes(document.id)
-
-              return (
-                <button
-                  key={document.id}
-                  type="button"
-                  className={styles.fileRow}
-                  onClick={() => openAppRoute('files', `doc/${document.id}`)}
-                >
-                  <span className={styles.fileTitle}>
-                    {unread && <span className={styles.unreadDot} aria-label="Непрочетено" />}
-                    {document.title}
-                  </span>
-                  {document.date && (
-                    <time dateTime={document.date}>{formatDate(document.date)}</time>
-                  )}
-                </button>
-              )
-            })}
+            {group.map((document) => (
+              <button
+                key={document.id}
+                type="button"
+                className={styles.fileRow}
+                onClick={() => openAppRoute('files', `doc/${document.id}`)}
+              >
+                <span className={styles.fileTitle}>{document.title}</span>
+                {document.date && <time dateTime={document.date}>{formatDate(document.date)}</time>}
+              </button>
+            ))}
           </section>
         )
       })}

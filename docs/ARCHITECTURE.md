@@ -1,43 +1,48 @@
 # Архитектура на играта
 
-**Статус:** Ревизирана чернова след експертно ревю (v0.4)
-**Дата:** 2026-12-06
-**Цел на документа:** Да фиксира архитектурните решения, преди да започне инициализацията на проекта. Документът е жив — променя се, докато стигнем до консенсус.
+**Статус:** Ревизирана архитектура v2.0 (Discovery-First, по `REWORK.md`)
+**Дата:** 2026-12-07
+**Цел на документа:** Да фиксира обновената продуктова и техническа архитектура на играта след прехода към чисто дедуктивно разследване без водене за ръка (`REWORK.md`), запазвайки доказаната основа на v0.4.
 
-> **Ревизия 0.2 накратко:** намален брой модули и store-ове; Zustand е единственият източник на истина, а Event Bus носи само факти; всички промени минават през команди; Investigation е разделен на Evidence / Connection / Deduction; Story Interpreter е отделен от presentation и GSAP; Save моделът е подсилен с версии, idempotency и replay защита; routing-ът има ясен собственик на history; сигурността на ZIP и HTML е затегната; M0 е свит до Foundation, а milestones са пренаредени.
+> **Ревизия 0.2 накратко:** намален брой модули и store-ове; Zustand е единственият източник на истина, а Event Bus носи само факти; всички промени минават през команди; Story Interpreter е отделен от presentation и GSAP; Save моделът е подсилен с версии, idempotency и replay защита; routing-ът има ясен собственик на history; сигурността на ZIP и HTML е затегната; M0 е свит до Foundation.
 >
 > **Ревизия 0.3 накратко:** езикът е фиксиран на **български** за UI, случаи и съдържание; ориентацията се решава след тест на телефон и десктоп; подписването на пакети и типизираните връзки са приети като посока.
 >
 > **Ревизия 0.4 накратко:** единна терминология команда → факт → ефект (`ADD_EVIDENCE` → `EVIDENCE_ADDED`, без `UNLOCK_EVIDENCE`); ясен версионен договор за `registrySchemaVersion`, `manifestSchemaVersion`, `contentSchemaVersion`, `engine`/`engineVersion`, `version` и `saveSchemaVersion`.
+>
+> **Ревизия 2.0 (`REWORK.md`) накратко:** пълно премахване на UI насочването — без цели (`objectives`), без известия (`NOTIFY` / toasts / lock-screen нотификации), без unread маркери и без „известни адреси“ в браузъра. Прочетеното не отключва прогрес. Въвеждат се **Discovery System** (скрити URL пътища и `hidden` съдържание), **Audio Player** за записи от разговори, **Access Gates** (фалшиви логин/ПИН екрани) и **Case Solution** (форма за крайно заключение от играча). Техническата основа (Zustand command pipeline, React Router history owner, Zod, сигурност, IndexedDB и версиониране) се запазва.
 
 ---
 
 ## 0. TL;DR
 
-- Играта **не е** поредица от статични HTML страници. Тя е **едно React SPA** с ядро от малки, ясно разделени модули и data-driven съдържание.
-- **UX моделът е хибриден:** постоянно „физическо“ бюро (Desk) + телефон като устройство върху него. Телефонът е *инструмент*, не целият свят.
-- **Стек:** React + TypeScript + Vite + GSAP + Zustand. Умишлено без Three.js, Motion, Rive, XState, backend и нативен wrapper в първата версия.
+- Играта е **чисто дедуктивно разследване без водене за ръка (discovery-first)**: играчът сам чете материалите, открива скрити връзки и стига до заключение.
+- **UI не подсказва:** няма списък с цели, няма нотификации/toasts, няма unread точки или badge-и, няма bookmarks с „известни адреси“ в браузъра.
+- **Прочетеното е без значение за прогреса:** отварянето на документ, имейл, страница или аудио не отключва нищо и не задейства правила.
+- **Сложността идва от съдържанието:** частични линкове, скрити под-пътища (`/admin`), аудиозаписи на разговори, кодове/изчисления и логин бариери (`Gate`).
+- **UX моделът е хибриден:** постоянно „физическо“ бюро (Desk) + телефон като устройство върху него. Записките на играча са извън приложението (на хартия) или на опционална свободна дъска — без вграден списък със задачи.
+- **Технически стек:** React 19 + TypeScript (strict) + Vite + GSAP + Zustand + React Router + Zod. Без backend и без изпълним JS в пакетите на случаите.
 - **Zustand е единственият източник на истина.** UI-ът изпраща **команди**, processor-ът ги прилага, а Event Bus съобщава **факти** (без да пази състояние).
-- **Съдържанието е декларативно** (Markdown + JSON + assets), не код. Така нови случаи могат да се теглят от GitHub и да се вграждат безопасно.
-- **Пет основни модула:** Game State, Story System, Investigation System, Content System, Persistence. Case Distribution идва като отделен модул в M6.
-- Първият вертикален срез: *Boot → Desk → Email от агент → документ → улика → цел изпълнена*.
+- **Пет основни модула (+1 в M6):** Game State, Content System, Discovery System, Investigation & Resolution, Scene System (свита до intro/outro/cutscene), Persistence. Case Distribution идва в M6.
+- Новият вертикален срез: *Boot → Desk (папка с начални документи) → частичен URL и аудио запис → скрит `/admin` път + логин бариера → скрит документ → заключение по случая → Outro*.
 
 ---
 
 ## 1. Визия и принципи
 
-Играта е разследване, в което играчът чете документи, рови в чужд(и) телефон(и), свързва улики и стига до заключение. Телефонът е централната атракция, но не единственото място за работа.
+Играта е разследване, в което играчът чете документи, слуша записи, проверява следи в чужд(и) телефон(и) и сам стига до заключение. Телефонът и бюрото са диегетични интерфейси към случая, а не водачи.
 
 Принципи, по които ще мерим всяко решение:
 
-1. **Механиките са центърът.** Телефонът, браузърът, имейлът и документите са *интерфейси към разследването*. Най-добре проектираната част трябва да е как играчът открива информация, свързва доказателства и стига до заключения.
-2. **Content-first.** Съдържанието (документи, имейли, страници, герои) е данни, не компоненти. Добавянето на нов случай не бива да изисква пипане на UI кода.
-3. **Data-driven, not code-driven.** Никакъв `eval`, никакъв динамичен `import()` на отдалечен код. Свален случай е *данни + assets*, които нашият renderer показва.
-4. **Един engine, много случаи.** Нов случай = нова папка/пакет, не нов fork на играта.
-5. **Диегетичност.** Всичко, което играчът вижда, е част от света: статус бар, нотификации, „счупен“ сайт, батерия. Без meta UI, освен където е нужно (меню, настройки, skip).
-6. **Минимализъм сега, разширяемост после.** MVP с прости анимации и без звук; архитектурата оставя врати за GSAP timeline-и, звук, 3D и локализация.
-7. **Играчът не се губи.** Винаги има ясна текуща цел, назад към бюрото и индикатор какво е ново.
-8. **Едно място за промяна.** Всяка промяна на състоянието минава през контролирана команда. Няма скрити mutation-и от компоненти или engine-и.
+1. **Откриването е играта (Zero Hand-Holding).** Най-добре проектираната част е как играчът извлича парчета информация от различни документи и ги сглобява сам, а не как следва показан маршрут.
+2. **UI не намига.** Никакви нотификации, никакви цели и прогрес барове, никакви маркери „непрочетено“, никакви бутони „подсказка“ и никакви списъци със „заключени/предстоящи“ неща.
+3. **Прочетеното не движи играта.** Фактът, че играчът е отворил документ, имейл или страница, не отключва ново съдържание. Прогресът идва само от реални действия по разгадания пъзел (въведен URL, вярна парола/код, подадено заключение).
+4. **Записките са на играча.** Играчът може да си води записки на физически лист извън приложението. Евентуалната дъска на бюрото е свободен инструмент за подреждане, не задължителен чеклист.
+5. **Content-first & Data-driven.** Съдържанието (документи, имейли, страници, аудио, gates, решения) е декларативни данни (Markdown + JSON + assets), без `eval` и без отдалечен JS.
+6. **Един engine, много случаи.** Нов случай = нова папка/пакет, не промени по UI кода.
+7. **Диегетичност.** Всичко във вселената на играта е част от света: адресна лента, 404 страница, логин форма, аудио запис, папка с документи. Meta UI има само в меню и настройки.
+8. **Честност на пъзела.** Липсата на подсказки не означава произволност: всяка скрита следа, URL и парола трябва да са логично изведими от достъпните материали (проверява се статично в `case:validate`).
+9. **Едно място за промяна.** Всяка промяна на състоянието минава през контролирана команда в `CommandProcessor`.
 
 ---
 
@@ -45,11 +50,12 @@
 
 ### Решение
 
-**Не всичко е в телефона.** Играта има два свята, между които играчът сменя:
+**Не всичко е в телефона.** Играта има два свята, между които играчът сменя свободно:
 
-```
-┌────────────────────────────── Бюро (Desk) ──────────────────────────────┐
-│  Папка на случая   Печатни документи   Снимки   Дъска с улики   Бележник │
+```text
+┌────────────────────────────── Бюро (Desk) ───────────────────────────────┐
+│  Папка на случая   Печатни документи   Снимки   Заключение по случая     │
+│  (по избор: свободна дъска за бележки)                                  │
 │                                                                          │
 │                          ┌──────────────┐                                │
 │                          │   Телефон    │  ← клик/докосване го „вдига“   │
@@ -59,33 +65,35 @@
                                    │
                                    ▼  (телефонът се отваря на цял екран / overlay)
 ┌──────────────────────────── Phone OS ────────────────────────────────────┐
-│  Lock Screen → Home → Email / Browser / Gallery / Files / Contacts ...   │
+│  Lock Screen → Home → Email / Browser (само URL) / Gallery / Files ...   │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Desk** е постоянният „физически“ слой: папка на случая, разпечатани документи, снимки, коркова дъска с улики и конци, бележник с цели.
+- **Desk** е постоянният „физически“ слой: папка на случая (начални материали), разпечатани документи, снимки и формуляр за подаване на заключението по случая. Опционалната дъска служи само като свободно работно поле. **Без бележник с цели.**
 - **Phone** е устройство върху бюрото. Отваря се като overlay/режим със собствен navigation stack.
-- **Cutscene/Intro** е overlay над всичко — може да се пуска и на бюрото, и в телефона.
+- **Cutscene / Intro / Outro** е modal overlay над всичко — използва се само за въвеждащи, преходни и финални сцени.
 
-### Защо хибрид, а не phone-only
+### Защо хибридът остава валиден
 
-| Аргумент | Хибрид (Desk + Phone) | Phone-only |
-|---|---|---|
-| Физическо усещане за разследване | Да — хартия, снимки, конци | Не — всичко е „в стъклото“ |
-| Място за дъска с улики | Да, естествено | Изкуствено в app |
-| Четене на дълги документи | Хартия = по-добър фокус | Скрол в малък екран |
-| Прогрес и „къде съм“ | Бюрото е hub | Само home screen |
-| Цена за изработка | Малко повече UI | По-малко |
-| Риск от scope creep | Среден | Нисък |
+- Физическите документи на бюрото дават естествен контраст спрямо дигиталните следи в телефона (напр. печатна бележка с частичен линк, който се проверява в браузъра на телефона).
+- Бюрото не е навигационна пречка: всяко действие е достъпно с максимум 2 клика; **Quick switch** (бюро ↔ последен екран в телефона) остава.
+- На мобилно телефонът е fullscreen, а изходът към бюрото е винаги на едно докосване.
 
-**Важно:** Desk-ът в MVP е **минимален** — статична сцена с 4–5 hotspot-а (папка, телефон, дъска, бележник, снимки). Не правим 3D стая, не правим физика. Просто слой, който продава илюзията и дава дом на „физическите“ документи.
+### Правило за UI: „нищо не подсказва“
 
-### Бюрото не е навигационна пречка
+Забранено в игралния UI:
 
-- Всяко действие е достъпно с **максимум 2 клика** от текущия екран.
-- **Quick switch:** от телефон върху бюрото има бутон/жест „към бюрото“; от бюрото — „към последното отворено приложение“.
-- На мобилно телефонът е fullscreen, но изходът към бюрото е винаги на едно докосване (home indicator / back).
-- Няма задължителни „разходки“ из бюрото, за да стигнеш до функция.
+- тостове и диегетични известия за улики/насочване;
+- badge-и за брой непрочетени неща (на бюрото, на lock screen или върху app икони);
+- unread точки в Email, Files, Gallery;
+- списък с „известни адреси“ / bookmarks в браузъра;
+- списък с цели (`ObjectiveTracker`), прогрес бар или completion процент;
+- заключване на базови приложения на телефона с цел „етапно пускане“.
+
+Разрешено в UI:
+
+- диегетични отговори на системата при действие на играча (напр. `404 Страницата не е намерена`, `Невалидно потребителско име или парола`);
+- системна навигация (назад, към бюрото, home indicator, меню, настройки, skip на интро/аудио контрола).
 
 ### Режими на играта
 
@@ -93,21 +101,17 @@
 flowchart LR
   Boot[Boot / Splash] --> Menu[Main Menu]
   Menu --> Hub[Case Hub]
-  Hub --> Intro[Intro Cutscene]
+  Hub --> Intro[Intro Overlay - optional]
   Intro --> Desk[Desk]
   Desk <--> Phone[Phone OS]
-  Desk <--> Board[Evidence Board]
-  Phone --> Cutscene[Cutscene Overlay]
-  Desk --> Cutscene
-  Cutscene --> Desk
-  Cutscene --> Phone
-  Phone --> Desk
-  Desk --> Complete[Case Complete]
+  Desk <--> Board[Freeform Board - optional]
+  Desk --> Report[Case Solution Form]
+  Report -->|accepted| Outro[Outro Overlay]
+  Outro --> Complete[Case Complete]
 ```
 
-- Top-level режими: `boot | menu | hub | desk | board | phone | overlay(cutscene)`.
-- Телефонът има **вътрешна** навигация (виж §7), но history-то има **един собственик** (виж §7.2).
-- `Esc` / Android back: от app → home → lock/desk.
+- Top-level режими: `boot | menu | hub | desk | board | phone | overlay(scene)`.
+- `Esc` / Android back: от app → home → lock/desk; по време на сцена показва потвърждение за skip.
 
 ---
 
@@ -117,45 +121,40 @@ flowchart LR
 
 | Категория | Избор | Защо |
 |---|---|---|
-| Build | **Vite** | Бърз dev, статичен build за itch.io/хостинг |
-| UI | **React 19 + TypeScript (strict)** | Екосистема, типове за сложния state |
+| Build | **Vite** | Бърз dev, статичен build за статичен хостинг |
+| UI | **React 19 + TypeScript (strict)** | Екосистема, строги типове за state и схеми |
 | State | **Zustand** | Лек, без boilerplate, лесен за тестване |
-| Анимации | **GSAP** (core + timeline) | Кинематографични интро/преходи, прекъсваеми timeline-и |
-| Routing | **React Router** | Top-level режими + phone routes, с ясен history owner |
-| Валидация | **Zod** | Схеми за случаи, документи, save файлове |
-| Markdown | **react-markdown + remark-gfm + remark-directive + rehype-sanitize** | Безопасен runtime render на документи |
+| Анимации | **GSAP** (core + timeline) | Intro/outro и преходи бюро ↔ телефон, прекъсваеми timeline-и |
+| Routing | **React Router** | Top-level режими + phone routes, с един history owner |
+| Валидация | **Zod** | Схеми за случаи, документи, gates, решения, save файлове |
+| Markdown | **react-markdown + remark-gfm + remark-directive + rehype-sanitize** | Безопасен runtime render на документи + директиви (`audio`, `gate`, `figure`, `redact`) |
+| Аудио | **HTML5 `<audio>` + WebVTT** | Нативно възпроизвеждане на MP3/OGG + достъпни субтитри без външни зависимости |
 | Съхранение | **IndexedDB (`idb`) + Cache API** | Инсталирани случаи, saves, медия |
 | Архивация | **fflate** | Разархивиране на case пакети (със защити) |
-| Стилове | **CSS Modules + CSS variables** | Bespoke phone UI, без utility-class шум |
+| Стилове | **CSS Modules + CSS variables** | Bespoke phone/desk UI без utility-class шум |
 | Тестове | **Vitest + Testing Library + Playwright** | Unit за engine-и, e2e за вертикалния срез |
 
-### Умишлено НЕ в първата версия (но с оставени врати)
+### Умишлено НЕ в първата версия
 
-- **Three.js / WebGL** — само ако по-късно има конкретен hero момент. Не е основа.
-- **Motion / Framer Motion** — GSAP + CSS покриват MVP. Може да се добави за layout/gesture анимации.
-- **Rive / Lottie** — само ако артистът дава векторни анимации.
-- **XState** — story системата е event-driven правила, не строга FSM. Command pipeline + Zustand е достатъчно.
-- **Backend / база данни** — всичко е локално в браузъра.
-- **Electron / Tauri / Capacitor** — играта е responsive web SPA; PWA по-късно.
-- **i18n framework** — не сега. UI, случаите и съдържанието са на **български**; данните пазят locale полета, за да е възможен превод по-късно.
-- **Storybook / monorepo** — преждевременно.
-- **PWA / Service Worker** — **не сега**, но се планира: IndexedDB и Cache API сами по себе си не правят приложението офлайн. За пълен офлайн ще трябва Service Worker, който кешира app shell-а (виж §18).
+- **Three.js / WebGL, Motion, Rive/Lottie, XState, Backend, Electron/Tauri/Capacitor, i18n framework, Storybook/monorepo, Service Worker (до M7)** — същите ограничения като v0.4.
+- **Howler.js** — не е нужен за единичен диегетичен аудио плеър в M3; остава опция за M7 при сложен ambient/SFX дизайн.
 
 ---
 
 ## 4. Модули и слоеве
 
-### Пет основни модула (MVP)
+### Основни модули (MVP)
 
 | # | Модул | Отговорност | Къде живее |
 |---|---|---|---|
 | 1 | **Game State** | Единствен state, команди, факти, command processor, selectors | `src/domain/game/` |
-| 2 | **Story System** | Сцени, условия, triggers, objectives, прогрес | `src/domain/story/` |
-| 3 | **Investigation System** | Улики, връзки, дедукции, решения | `src/domain/investigation/` |
-| 4 | **Content System** | Zod схеми, зареждане, renderers (документ/страница/хартия) | `src/domain/content/` + `src/renderers/` |
-| 5 | **Persistence** | IndexedDB, saves, autosave, миграции | `src/domain/persistence/` |
+| 2 | **Content System** | Zod схеми, зареждане, renderers (документ/страница/хартия/аудио/gate) | `src/domain/content/` + `src/renderers/` |
+| 3 | **Discovery System** | URL нормализация и резолвиране, скрито съдържание (`hidden`), проверка на login/passcode gates | `src/domain/discovery/` |
+| 4 | **Investigation & Resolution** | Подаване и валидация на финално заключение (`CaseSolution`); опционална свободна дъска | `src/domain/investigation/` |
+| 5 | **Scene System** | Intro/outro/cutscene интерпретатор и presenter (без цели и progress triggers) | `src/domain/story/` |
+| 6 | **Persistence** | IndexedDB, saves, autosave, миграции | `src/domain/persistence/` |
 
-**Case Distribution** (теглене/инсталиране на външни случаи) е **отделен модул**, който се създава в M6. Не го строим преждевременно.
+**Case Distribution** (теглене/инсталиране на външни случаи) остава **отделен модул** в M6 (`src/domain/cases/`).
 
 ### Слоеве
 
@@ -165,11 +164,13 @@ flowchart TD
   CMD --> ST[(Zustand State)]
   ST -->|read| UI
   CMD -->|commit| FACTS[Facts / Event Bus]
-  FACTS --> STORY[Story System]
-  FACTS --> INV[Investigation System]
+  FACTS --> DISC[Discovery System]
+  FACTS --> SCENE[Scene System]
+  FACTS --> INV[Investigation & Resolution]
   FACTS --> SAVE[Persistence / Autosave]
   FACTS --> DEBUG[Debug Log]
-  STORY -->|effect commands| CMD
+  DISC -->|effect commands| CMD
+  SCENE -->|effect commands| CMD
   INV -->|effect commands| CMD
   CONTENT[Content System] --> ST
   CONTENT --> UI
@@ -177,15 +178,16 @@ flowchart TD
 
 | Слой | Отговорност | Не прави |
 |---|---|---|
-| **UI / Modes / Apps** | Рендер, input, локални визуални състояния | Не пише в store; не решава gameplay логика |
+| **UI / Modes / Apps** | Рендер, input, локални визуални състояния | Не пише в store; не проверява пароли/отговори локално |
 | **Game State** | State, команди, факти, processor, selectors | Не знае за React, GSAP или DOM |
-| **Story System** | Интерпретира сцени и правила | Не пипа директно store; не вика GSAP |
-| **Investigation System** | Оценява улики/връзки/дедукции | Не пипа директно store; не рендира |
-| **Content System** | Схеми, зареждане, рендериране на съдържание | Не пази game progress |
+| **Discovery System** | Резолвира URL-и, оценява `Gate` опити, управлява `reveal*` ефекти | Не рендира; не реагира на reading факти |
+| **Investigation & Resolution** | Проверява подаденото заключение (`CaseSolution`), пази дъската | Не подсказва и не авто-решава връзки |
+| **Scene System** | Изпълнява intro/outro/cutscene стъпка по стъпка | Не управлява цели, нотификации или отключване по „прочетено“ |
+| **Content System** | Схеми, зареждане, рендериране на съдържание и медия | Не пази game progress |
 | **Persistence** | Запис/възстановяване, миграции | Не решава gameplay |
-| **Case Distribution** (M6) | Download, validate, install | Не пуска произволен код |
+| **Case Distribution (M6)** | Download, validate, install | Не пуска произволен код |
 
-Правило: **UI-ът dispatch-ва команди; processor-ът решава; store-ът пази; Event Bus-ът само съобщава.** Никакви `if (caseId === ...)` в компоненти.
+Правило: **UI-ът dispatch-ва команди; processor-ът (с domain правила) решава; store-ът пази; Event Bus-ът само съобщава.** Никакви `if (caseId === ...)` или пароли в UI компоненти.
 
 ---
 
@@ -193,8 +195,10 @@ flowchart TD
 
 ```text
 /
-├── ARCHITECTURE.md
-├── ARCHITECTURE_REVIEW.md
+├── REWORK.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   └── ARCHITECTURE_REVIEW.md
 ├── package.json
 ├── vite.config.ts
 ├── tsconfig.json
@@ -206,12 +210,13 @@ flowchart TD
 │       ├── characters/
 │       ├── emails/
 │       ├── web/
-│       ├── media/
-│       ├── story/
-│       └── investigation/
+│       ├── media/               # изображения + аудио (.mp3/.ogg) + субтитри (.vtt)
+│       ├── story/               # само сцени (intro/outro/cutscene)
+│       ├── gates/               # логин и ПИН бариери
+│       └── solution/            # заключение и валидация
 ├── scripts/
-│   ├── case-validate.ts         # Zod + broken refs (M2)
-│   └── case-pack.ts             # генерира demo пакет (M2/M6)
+│   ├── case-validate.ts         # Zod + broken refs + v2 reachability/inert checks
+│   └── case-pack.ts             # генерира demo пакет
 └── src/
     ├── main.tsx
     ├── app/                     # bootstrap, providers, error boundary, mode router
@@ -219,65 +224,64 @@ flowchart TD
     │   ├── boot/                # M1
     │   ├── menu/                # M1
     │   ├── hub/                 # M6
-    │   ├── desk/                # M1
-    │   └── cutscene/            # M3
+    │   └── desk/                # M1
     ├── phone/
-    │   ├── shell/               # M1
-    │   ├── lock/                # M1
-    │   ├── home/                # M1
-    │   ├── notifications/       # M3
+    │   ├── shell/               # M1 (без story notifications)
+    │   ├── lock/                # M1 (само час, дата, отключване)
+    │   ├── home/                # M1 (без lock/unread badges)
     │   ├── navigation/          # M1 (един history owner)
     │   └── apps/
-    │       ├── email/           # M2
-    │       ├── browser/         # M2
+    │       ├── email/           # M2 (без unread точки)
+    │       ├── browser/         # M2 → M3 rework (само адресна лента + page/404)
     │       ├── gallery/         # M2
-    │       ├── files/           # M2
+    │       ├── files/           # M2 (без unread точки)
     │       ├── contacts/        # M2
     │       └── settings/        # M1/M2
     ├── desk/
     │   ├── scene/               # M1
     │   ├── case-file/           # M2
-    │   ├── evidence-board/      # M4
-    │   └── notebook/            # M3
+    │   ├── case-report/         # M4: форма за крайно заключение
+    │   └── evidence-board/      # M4: опционално свободно работно поле
     ├── domain/
     │   ├── game/                # M0/M1: state, commands, facts, processor
-    │   ├── content/             # M0: schemas; M2: loaders
-    │   ├── story/               # M3: interpreter, conditions, triggers
-    │   ├── investigation/       # M4: evidence, connections, deductions
+    │   ├── content/             # M0/M2/M3: schemas, loaders, audio/gate/solution
+    │   ├── discovery/           # M3: URL resolver, gates, hidden reveal
+    │   ├── story/               # M3: олекотен Scene Interpreter/Presenter (intro/outro)
+    │   ├── investigation/       # M4: solution evaluation + freeform board
     │   ├── persistence/         # M5: saves, migrations, storage
     │   └── cases/               # M6: registry, download, install
     ├── renderers/
-    │   ├── document/            # M2: markdown + directives → React
+    │   ├── markdown/            # M2: markdown + directives → React
     │   ├── paper/               # M2: „физически“ документ
-    │   └── web/                 # M2: фалшив сайт (chrome + съдържание)
-    ├── ui/                      # design system: Button, Icon, Modal, Toast...
-    ├── lib/                     # ids, hash, assert, clock, event log
+    │   ├── web/                 # M2/M3: фалшив сайт + gate интеграция + 404
+    │   ├── audio/               # M3: минимален AudioPlayer + WebVTT субтитри
+    │   └── gate/                # M3: диегетична логин / ПИН форма
+    ├── ui/                      # споделени UI примитиви
+    ├── lib/                     # ids, hash, assert, clock, event log, versions
     └── styles/                  # tokens, globals, themes
 ```
 
 ### Правила за структурата
 
 - **`cases/` е единственият източник на авторски файлове.** Няма ръчно поддържан `public/demo-case/`.
-- **Demo пакетът е build артефакт:** `npm run case:pack` генерира `public/cases/<id>/` (или `.zip`) в **gitignored** папка. Така демото минава през същия loader pipeline като външните случаи.
-- **Не създаваме празни папки и `index.ts` файлове „за после“.** Всеки модул се създава в milestone-а, в който започва реалната му употреба. Структурата по-горе е *целева*, не се генерира наведнъж в M0.
-- `scripts/` се появява в M2, не в M0.
+- **Demo пакетът е build артефакт:** `npm run case:pack` генерира `public/cases/<id>/` в **gitignored** папка.
+- **Не създаваме празни папки и `index.ts` файлове „за после“.** Всеки модул се създава в milestone-а, в който започва реалната му употреба.
 
 ---
 
 ## 6. Game State и Command Pipeline
 
-Това е най-важната архитектурна промяна спрямо 0.1. Тя решава риска от „два източника на истина“.
-
 ### 6.1. Правила
 
 1. **Zustand е единственият източник на истина.** Никой друг слой не пази game state.
-2. **Всички промени минават през команда.** Store setters не се експортват към UI. Единственият, който ги вика, е `CommandProcessor`.
-3. **Event Bus носи само факти.** Той е синхронен, ефимерен и не пази състояние. Няма replay от bus-а.
-4. **Абонатите на факти не пишат state.** Те могат само да **enqueue-нат команди** (ефекти).
-5. **Командите са сериализуеми.** Без функции в payload. IDs се генерират при създаване на командата.
-6. **Детерминизъм.** Handler-ите не викат `Date.now()` или `Math.random()`; clock-ът идва от контекст. Правилата се оценяват в стабилен ред (priority, после id).
-7. **Идемпотентност.** Всяка команда/ефект може да има `idempotencyKey`; приложените ключове се пазят в save-а. Повторно прочитане на документ не добавя улика втори път.
-8. **Защита от безкраен цикъл.** Processor-ът има лимит на команди на flush (напр. 500) и depth guard; при превишаване → dev error + лог, не тих loop.
+2. **Всички промени минават през команда.** Store setters не се експортват към UI; единствено `CommandProcessor` ги прилага.
+3. **Event Bus носи само факти.** Синхронен, ефимерен, без replay от bus-а.
+4. **Абонатите на факти не пишат state.** Те могат само да enqueue-ват команди (ефекти).
+5. **Командите са сериализуеми.** Без функции в payload.
+6. **Детерминизъм.** Handler-ите не викат `Date.now()` или `Math.random()`; clock-ът идва от контекст. Правилата се оценяват в стабилен ред (`priority`, после `id`).
+7. **Идемпотентност.** Ефектите поддържат `appliedEffects`; повторното им прилагане е no-op.
+8. **Защита от безкраен цикъл.** Processor-ът има лимит на стъпки на dispatch (`MAX_DISPATCH_STEPS`); при превишаване → явна грешка.
+9. **Inert Reading Invariant (ново по `REWORK.md`).** Наблюдателните факти (`DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED`) **не могат** да бъдат условие (`on` / `when`) в правила, gates или тригери. Те служат само за save/restore (напр. последно отворен URL) и debug лог. Това се проверява автоматично в `case:validate`.
 
 ### 6.2. Pipeline
 
@@ -287,163 +291,150 @@ flowchart LR
   Q --> P[Command Processor]
   P -->|validate + apply| S[(Zustand State)]
   P -->|commit| F[Facts / Event Bus]
-  F --> R1[Story Rules]
-  F --> R2[Investigation Rules]
+  F --> R1[Discovery / Gate Rules]
+  F --> R2[Scene Rules]
+  F --> R3[Solution Rules]
   F --> AU[Autosave]
   F --> LOG[Debug Log]
   R1 -->|effect commands| Q
   R2 -->|effect commands| Q
+  R3 -->|effect commands| Q
 ```
 
-Пример:
+Пример на Discovery поток (без цели, известия и reading тригери):
 
 ```text
-UI: dispatch(READ_DOCUMENT { documentId: "doc-report" })
-  → state: reading.documents += "doc-report"
-  → fact: DOCUMENT_READ { documentId }
-  → Story rule: effect completeObjective("read-report")
-  → command: COMPLETE_OBJECTIVE
-  → fact: OBJECTIVE_COMPLETED
-  → Investigation rule: effect addEvidence("ev-timeline")
-  → command: ADD_EVIDENCE
-  → state: evidence += "ev-timeline"
-  → fact: EVIDENCE_ADDED { evidenceId }
-  → Story rule: effect notify("Нова улика")
-  → command: NOTIFY
-  → Autosave (debounced)
+UI: dispatch(OPEN_URL { url: "https://records.bellcounty.example/incident/4b/admin" })
+  → state: browser.visitedUrls += normalized url
+  → fact: URL_OPENED { url, pageId: "web-records-admin" }
+  → UI: страницата има gateId="gate-records-admin" и не е в gates.solved → показва LoginGate
+
+UI: dispatch(SUBMIT_GATE { gateId: "gate-records-admin", username: "wade", secret: "0602-4B" })
+  → Discovery validator проверява credentials срещу заредения Gate модел
+  → при успех: state.gates.solved += "gate-records-admin"
+  → fact: GATE_SOLVED { gateId: "gate-records-admin" }
+  → Gate onSuccess effect: revealDocument("doc-hidden-dispatch-log")
+  → command: REVEAL_DOCUMENT { documentId: "doc-hidden-dispatch-log" }
+  → state: revealed.documents += "doc-hidden-dispatch-log"
+  → fact: DOCUMENT_REVEALED { documentId: "doc-hidden-dispatch-log" }
+  → UI: страницата показва защитеното съдържание и скрития документ (без toast)
 ```
 
-### 6.3. Store-ове (4, не 8)
+### 6.3. Store-ове (4)
 
 | Store | Персистентен? | Съдържа |
 |---|---|---|
-| `useGameStore` | Да (чрез save) | flags, objectives, reading, mailbox, evidence, connections, deductions, scene cursor, phone unlocks, appliedEffects |
-| `useSessionStore` | Не (само snapshot в save) | текущ режим, phone transition state (посока, scroll), отворен app switcher, toast/notification UI |
+| `useGameStore` | Да (чрез save) | `caseId`, `reading` (inert), `browser` (`visitedUrls`), `gates` (`solved`, `attempts` без пароли), `revealed` (`documents`, `threads`), `solution` (`attempts`, `solved`), `investigation` (`evidenceIds`, `pinned`, `connections`), `story` (`flags`, `completedScenes`, `scene`), `appliedEffects`, `commandSeq` |
+| `useSessionStore` | Не (само snapshot в save) | текущ режим, phone transition state (посока, scroll), временен локален error message за форма |
 | `useLibraryStore` | Да (мета) | инсталирани случаи, registry cache, активен случай |
-| `useSettingsStore` | Да | звук, reduced motion, език, registry URL |
+| `useSettingsStore` | Да | звук, субтитри по подразбиране, reduced motion, език, registry URL |
 
-> `useCaseRegistryStore`, `useContentStore`, `useSaveStore` от 0.1 отпадат. Съдържанието е immutable и се зарежда в Content System; save метата е част от Persistence; случаите са в Library.
+> Премахнати от `useGameStore`: `objectives`, `phone.unlockedApps`, `phone.unlockedUrls`, `phone.notificationsRead`, `investigation.deductions`, както и `notifications` queue за toasts/lock screen.
 
-### 6.4. Команди и факти (чернови)
+### 6.4. Команди, факти и ефекти v2
 
 ```ts
-type GameCommand =
-  // player intents
+export type GameCommandPayload =
+  // player intents (наблюдателни — inert)
   | { type: 'START_CASE'; caseId: string }
   | { type: 'READ_DOCUMENT'; documentId: string }
   | { type: 'OPEN_EMAIL'; threadId: string; messageId: string }
-  | { type: 'VISIT_PAGE'; pageId: string }
-  | { type: 'ADD_EVIDENCE'; evidenceId: string; origin?: string }
+  | { type: 'OPEN_URL'; url: string }
+  | { type: 'PLAY_AUDIO'; audioId: string }
+  | { type: 'RECORD_APP_OPEN'; appId: string }
+  // player intents (активни проверки и свободна дъска)
+  | { type: 'SUBMIT_GATE'; gateId: string; username?: string; secret: string }
+  | { type: 'SUBMIT_SOLUTION'; solutionId: string; answers: Record<string, string> }
   | { type: 'PIN_EVIDENCE'; evidenceId: string; x: number; y: number }
   | { type: 'CONNECT_EVIDENCE'; from: string; to: string; relationId?: string }
   | { type: 'REMOVE_CONNECTION'; connectionId: string }
-  // story/presentation
+  // scene / presentation (intro, outro, cutscene)
   | { type: 'START_SCENE'; sceneId: string }
   | { type: 'ADVANCE_SCENE' }
   | { type: 'SKIP_SCENE' }
   | { type: 'CHOOSE_OPTION'; choiceId: string }
   // system effects
-  | { type: 'COMPLETE_OBJECTIVE'; objectiveId: string }
-  | { type: 'START_OBJECTIVE'; objectiveId: string }
-  | { type: 'SET_FLAG'; flag: string; value?: unknown }
-  | { type: 'UNLOCK_APP'; appId: string }
-  | { type: 'UNLOCK_URL'; url: string }
+  | { type: 'REVEAL_DOCUMENT'; documentId: string }
+  | { type: 'REVEAL_THREAD'; threadId: string }
   | { type: 'ADD_EMAIL'; threadId: string }
-  | { type: 'NOTIFY'; title: string; body: string; deepLink?: string }
-  | { type: 'RECORD_APP_OPEN'; appId: string }
+  | { type: 'ADD_EVIDENCE'; evidenceId: string; origin?: string }
+  | { type: 'SET_FLAG'; flag: string; value?: unknown }
 
-type GameFact =
+export type GameFact =
   | { type: 'CASE_STARTED'; caseId: string }
   | { type: 'DOCUMENT_READ'; documentId: string }
   | { type: 'EMAIL_READ'; threadId: string; messageId: string }
-  | { type: 'EMAIL_ADDED'; threadId: string }
-  | { type: 'PAGE_VISITED'; pageId: string }
+  | { type: 'URL_OPENED'; url: string; pageId?: string }
+  | { type: 'AUDIO_PLAYED'; audioId: string }
+  | { type: 'APP_OPENED'; appId: string }
+  | { type: 'GATE_SOLVED'; gateId: string }
+  | { type: 'GATE_REJECTED'; gateId: string }
+  | { type: 'SOLUTION_ACCEPTED'; solutionId: string }
+  | { type: 'SOLUTION_REJECTED'; solutionId: string }
   | { type: 'EVIDENCE_ADDED'; evidenceId: string }
   | { type: 'EVIDENCE_PINNED'; evidenceId: string }
   | { type: 'CONNECTION_ADDED'; connectionId: string; from: string; to: string }
   | { type: 'CONNECTION_REMOVED'; connectionId: string }
-  | { type: 'DEDUCTION_SOLVED'; deductionId: string }
-  | { type: 'OBJECTIVE_STARTED'; objectiveId: string }
-  | { type: 'OBJECTIVE_COMPLETED'; objectiveId: string }
+  | { type: 'DOCUMENT_REVEALED'; documentId: string }
+  | { type: 'THREAD_REVEALED'; threadId: string }
+  | { type: 'EMAIL_ADDED'; threadId: string }
   | { type: 'SCENE_STARTED'; sceneId: string }
   | { type: 'SCENE_ADVANCED'; sceneId: string; cursor: number }
   | { type: 'SCENE_SKIPPED'; sceneId: string }
   | { type: 'CHOICE_MADE'; sceneId: string; choiceId: string }
   | { type: 'SCENE_FINISHED'; sceneId: string }
-  | { type: 'APP_UNLOCKED'; appId: string }
-  | { type: 'APP_OPENED'; appId: string }
-  | { type: 'URL_UNLOCKED'; url: string }
   | { type: 'FLAG_SET'; flag: string; value?: unknown }
 
-// Ефект = декларативно намерение от Story/Investigation.
-// EffectExecutor го превръща в команда или в navigation intent.
-type Effect =
+export type Effect =
+  | { type: 'revealDocument'; documentId: string }
+  | { type: 'revealThread'; threadId: string }
+  | { type: 'addEmail'; threadId: string }
   | { type: 'addEvidence'; evidenceId: string }
-  | { type: 'startObjective'; objectiveId: string }
-  | { type: 'completeObjective'; objectiveId: string }
   | { type: 'setFlag'; flag: string; value?: unknown }
   | { type: 'startScene'; sceneId: string }
-  | { type: 'notify'; title: string; body: string; deepLink?: string }
-  | { type: 'unlockApp'; appId: string }
-  | { type: 'unlockUrl'; url: string }
-  | { type: 'addEmail'; threadId: string }
   | { type: 'openApp'; appId: string; route?: string }   // navigation intent
   | { type: 'navigate'; to: string }                      // navigation intent
 ```
 
-- Командите се валидират срещу state (напр. `READ_DOCUMENT` за несъществуващ документ → no-op + debug warning).
-- Ефектите от правилата се превръщат в команди от `EffectExecutor`, не се прилагат директно.
-- **Навигацията не е game команда.** `openApp`/`navigate` ефекти се изпълняват от NavigationController чрез React Router; route observer-ът после dispatch-ва `RECORD_APP_OPEN`, за да могат story triggers да реагират. Така history-то остава с един собственик (§7.2).
-- Всяка команда носи `source` (`player`, `story:<id>`, `investigation:<id>`, `system`) за debug лога.
+- **Навигацията не е game команда.** `openApp` и `navigate` се изпълняват от `NavigationController` чрез React Router.
+- **Паролите не влизат в persist-натия state и event log.** `SUBMIT_GATE.secret` се проверява синхронно при обработка на командата и се изчиства преди запис в log/save (в `gates.attempts` се пазят само `gateId`, `username`, `at`, `ok`).
 
 ### 6.5. Единна терминология: команда → факт → ефект
-
-Това е задължителен речник. Не смесваме `UNLOCK_*` и `ADD_*` за едно и също нещо.
 
 | Домейн | Команда (императив) | Факт (минало) | Ефект (декларативен) |
 |---|---|---|---|
 | Стартиране | `START_CASE` | `CASE_STARTED` | — |
-| Документ | `READ_DOCUMENT` | `DOCUMENT_READ` | — |
-| Имейл (прочитане) | `OPEN_EMAIL` | `EMAIL_READ` | — |
+| Документ (прочитане, inert) | `READ_DOCUMENT` | `DOCUMENT_READ` | — |
+| Документ (разкриване) | `REVEAL_DOCUMENT` | `DOCUMENT_REVEALED` | `revealDocument` |
+| Имейл (прочитане, inert) | `OPEN_EMAIL` | `EMAIL_READ` | — |
+| Имейл (разкриване на скрит) | `REVEAL_THREAD` | `THREAD_REVEALED` | `revealThread` |
 | Имейл (получаване) | `ADD_EMAIL` | `EMAIL_ADDED` | `addEmail` |
-| Страница | `VISIT_PAGE` | `PAGE_VISITED` | — |
+| Браузър URL (inert) | `OPEN_URL` | `URL_OPENED` | — |
+| Аудио (inert) | `PLAY_AUDIO` | `AUDIO_PLAYED` | — |
+| Бариера (логин/ПИН) | `SUBMIT_GATE` | `GATE_SOLVED` / `GATE_REJECTED` | — |
+| Заключение по случая | `SUBMIT_SOLUTION` | `SOLUTION_ACCEPTED` / `SOLUTION_REJECTED` | — |
 | Улика | `ADD_EVIDENCE` | `EVIDENCE_ADDED` | `addEvidence` |
 | Улика (pin) | `PIN_EVIDENCE` | `EVIDENCE_PINNED` | — |
 | Връзка | `CONNECT_EVIDENCE` | `CONNECTION_ADDED` | — |
 | Връзка | `REMOVE_CONNECTION` | `CONNECTION_REMOVED` | — |
-| Дедукция | — (internal) | `DEDUCTION_SOLVED` | — |
-| Цел | `START_OBJECTIVE` | `OBJECTIVE_STARTED` | `startObjective` |
-| Цел | `COMPLETE_OBJECTIVE` | `OBJECTIVE_COMPLETED` | `completeObjective` |
 | Флаг | `SET_FLAG` | `FLAG_SET` | `setFlag` |
 | Сцена | `START_SCENE` | `SCENE_STARTED` | `startScene` |
 | Сцена | `ADVANCE_SCENE` | `SCENE_ADVANCED` | — |
 | Сцена | `SKIP_SCENE` | `SCENE_SKIPPED` | — |
 | Сцена | `CHOOSE_OPTION` | `CHOICE_MADE` | — |
 | Сцена | — (internal) | `SCENE_FINISHED` | — |
-| App | `UNLOCK_APP` | `APP_UNLOCKED` | `unlockApp` |
 | App | `RECORD_APP_OPEN` | `APP_OPENED` | — |
-| URL | `UNLOCK_URL` | `URL_UNLOCKED` | `unlockUrl` |
-| Нотификация | `NOTIFY` | — (presentation) | `notify` |
-| Навигация | — | — | `openApp` / `navigate`* |
+| Навигация | — | — | `openApp` / `navigate`\* |
 
-\* `openApp`/`navigate` са navigation intents, не state команди. Route observer-ът после dispatch-ва `RECORD_APP_OPEN` (виж §7.2).
+\* `openApp` / `navigate` са navigation intents, не state команди.
 
-Правила:
+Правила (валидирани от guard test в `terminology.test.ts`):
 
-1. **Команда = `VERB_NOUN`** в императив. **Факт = същият noun + минало причастие**: `ADD_EVIDENCE` → `EVIDENCE_ADDED`.
-2. **`UNLOCK_*` е само за apps и URL-и.** Уликите се `ADD_*` / `*_ADDED`; никога `UNLOCK_EVIDENCE`.
-3. **Ефектът е camelCase и сочи 1:1 към команда**: `addEvidence` → `ADD_EVIDENCE`, `unlockApp` → `UNLOCK_APP`. Изключение са navigation intents `openApp`/`navigate`.
-4. Всяка команда, която променя **персистентен game state**, emit-ва факт. Единственото изключение е `NOTIFY` — той е presentation-only и живее в session state.
-5. Имената на фактите са в минало време и **не се преизползват** с друго значение.
-6. Payload ключовете са еднакви навсякъде: `documentId`, `threadId`, `messageId`, `pageId`, `evidenceId`, `connectionId`, `objectiveId`, `sceneId`, `appId`, `url`, `flag`.
-7. **Guard test в M0:** unit тест проверява, че всеки `Effect` се map-ва към съществуваща команда и че всяка state-changing команда има дефиниран факт. Това пази речника от разпадане.
-
-### 6.6. Защо така
-
-- **Един път за промяна** → лесно тестване, лесна репродукция, лесни миграции.
-- **Фактите са история**, а не state → debug/replay става възможен (виж §17).
-- **Няма дублирани ефекти** → idempotency ключове + applied log.
-- **По-малко store-ове** → по-малко cross-store зависимости и re-render-и.
+1. **Команда = `VERB_NOUN`** в императив. **Факт = `NOUN_PAST_PARTICIPLE`**.
+2. **`UNLOCK_*` не се използва никъде** — нито за улики, нито за приложения, нито за URL-и. Скритото съдържание се `REVEAL_*` чрез gate или сцена, а URL-ите се откриват свободно.
+3. **Всяка state-changing команда има дефиниран факт** (или двойка outcome факти при валидационните команди `SUBMIT_GATE` и `SUBMIT_SOLUTION`).
+4. **Всеки не-навигационен `Effect` сочи 1:1 към съществуваща команда.**
+5. **`DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED` са inert** — никое правило в играта не може да реагира на тях.
 
 ---
 
@@ -451,33 +442,30 @@ type Effect =
 
 ### 7.1. Компоненти
 
-- **DeviceShell** — фиксиран aspect ratio (първоначално ≈ 9:19.5, портрет), рамка, notch, home indicator. На тесен екран телефонът е fullscreen; на десктоп е центриран обект. **Финалната ориентация се решава след тест на реален телефон** (виж §23).
-- **StatusBar** — часовник, батерия, сигнал. Стойностите са диегетични и могат да се контролират от story системата (напр. time jump).
-- **LockScreen** — час, дата, нотификации, swipe/click за отключване.
-- **HomeScreen** — grid от икони; apps могат да са заключени/отключени от story-то; badge-и за нови неща.
-- **AppSwitcher** — назад/напред stack, „скорошни“ (по-късно).
-- **NotificationCenter** — queue от нотификации; tap → deep link.
-- **PhoneNavigation** — стекова навигация вътре в телефона, но **без собствен history**.
+- **DeviceShell** — фиксиран aspect ratio (≈ 9:19.5), рамка, notch, home indicator. На мобилно е fullscreen; на десктоп е центриран обект.
+- **StatusBar** — час, батерия, сигнал (диегетични стойности от случая/устройството).
+- **LockScreen** — **само час, дата и swipe/tap за отключване**. Без списък с известия и без notification badges.
+- **HomeScreen** — grid от икони. **Всички налични приложения са достъпни от началото** — без lock иконки и без unread/notification badge-и.
+- **PhoneNavigation** — стекова навигация върху React Router без собствен history стек.
 
-### 7.2. Кой управлява browser history (важно)
+> **NotificationCenter и StoryToasts отпадат.** Телефонът не прекъсва играча с известия и не го насочва към конкретни приложения.
 
-**Един собственик: React Router.** `PhoneNavigation` не вика `pushState`/`replaceState` и не поддържа паралелен history стек.
+### 7.2. Кой управлява browser history
 
-Правила:
+**Един собственик: React Router.** Всички правила от v0.4 се запазват:
 
 1. Всички навигации минават през `navigate()` на React Router.
 2. URL схема:
    - `/case/:caseId/desk`
+   - `/case/:caseId/board` (опционална дъска)
    - `/case/:caseId/phone/home`
    - `/case/:caseId/phone/:appId/*`
-   - `/case/:caseId/board`
-3. **Back = browser back.** Android back и browser back са едно и също нещо. Няма custom `popstate` handler, който да пренарежда втори стек.
-4. За да има къде да се върнеш, при влизане в случай се прави **един** history entry за `desk`; всяка потребителска навигация добавя по един entry.
-5. Системни преходи (напр. автоматично отваряне на имейл от нотификация) използват `replace`, когато заменят контекста, и `push`, когато добавят екран.
-6. `PhoneNavigation` пази само **ефимерни** неща: посока на прехода, scroll позиции, дали е отворен app switcher. Те не са източник на истина за „къде съм“.
-7. **Cutscene** е modal overlay, не route. Back по време на cutscene не навигира; показва „Skip?“ потвърждение.
-8. Deep links (`phone://...`) се резолвват до React Router път; ако app е заключен → нотификация/подсказка, не грешка.
-9. **Навигацията не е game команда.** Route observer dispatch-ва `RECORD_APP_OPEN`, за да получат story triggers факт `APP_OPENED`; самите `navigate()` извиквания не минават през Game State.
+3. **Back = browser back.** Няма custom `popstate` handler.
+4. При влизане в случай има един history entry за `desk`; всяка потребителска навигация добавя по един entry.
+5. `PhoneNavigation` пази само ефимерни преходи (посока, scroll позиция).
+6. **Scene overlay** не е route; Back по време на сцена показва „Skip?“ потвърждение.
+7. Вътрешни преходи (напр. клик върху валиден линк в имейл или документ към уеб страница) използват React Router, а при липсваща страница водят към диегетичния 404 екран на браузъра.
+8. `RECORD_APP_OPEN` остава само за телеметрия/debug (не може да отключва цели или съдържание).
 
 ### 7.3. App registry
 
@@ -485,62 +473,51 @@ type Effect =
 type PhoneApp = {
   id: string
   name: string
-  icon: string
+  icon: PhoneAppIconName
   component: React.LazyExoticComponent<React.ComponentType>
   defaultRoute: string
-  initiallyUnlocked: boolean
-  badge?: () => number
 }
 ```
 
-Apps се зареждат lazy. Заключените apps се виждат като сиви иконки (или не се виждат — решава се от story-то).
+- Премахват се `initiallyUnlocked` и `badge?: () => number`.
 
 ### 7.4. MVP apps
 
-| App | MVP | По-късно |
+| App | MVP поведение (Discovery-First) | По-късно |
 |---|---|---|
-| **Email** | inbox, thread, attachments, links, read state | reply, drafts, search |
-| **Browser** | address bar, известни URL-и, page renderer, 404 | история, bookmarks, „търсене“ |
-| **Gallery** | снимки от случая, zoom | албуми, метаданни |
-| **Files** | документи по папки | тагове, търсене |
-| **Contacts** | профили на герои (read-only) | обаждания, съобщения |
-| **Settings** | минимално (затваряне на случая, изтриване) | достъпност, език |
-| **Messages** | — | чат симулация |
-
-> Email е задължителен за MVP: той е „директивният“ канал — агентът на ФБР праща инструкции, вложки и линкове.
+| **Email** | Inbox само на не-скритите (и reveal-натите) нишки, thread view, прикачени документи/аудио, линкове; **без unread точки** | reply, drafts, търсене |
+| **Browser** | **Само адресна лента** + page renderer + gate login екран + диегетичен 404; **без списък „Известни адреси“/bookmarks** | табове, локална сесийна история (само back/forward) |
+| **Gallery** | Снимки с `placement: 'phone' \| 'both'` (и reveal-нати), zoom; скрити снимки не се листват предварително | метаданни / EXIF следи |
+| **Files** | Документи и аудио клипове с `placement: 'phone' \| 'both'` (и reveal-нати), опционален `PasscodeGate` за заключени файлове; **без unread точки** | папки, търсене |
+| **Contacts** | Профили на герои (read-only) | обаждания, SMS |
+| **Settings** | Минимално (затваряне на случая, субтитри по подразбиране, достъпност, изтриване на save) | език |
+| **Messages** | — | чат симулация / SMS логове |
 
 ---
 
 ## 8. Desk / физически слой
 
-- **DeskScene** — статична композиция (CSS слоеве / една фонова картинка) с hotspot-ове.
-- **CaseFile** — папката на случая: списък документи, доказателства, профили. „Физическият“ аналог на Files.
-- **EvidenceBoard** — коркова дъска: pinned улики, връзки (SVG конци), свободно местене (drag).
-- **Notebook** — цели, въпроси, заключения на играча (auto-generated + свободни бележки).
+- **DeskScene** — статична композиция с hotspot-ове (без phone notification badge).
+- **CaseFile** — папката на случая с физическите документи (`placement: 'desk' | 'both'` и reveal-натите). Тя е отправната точка, не списък с мисии.
+- **CaseReport (`case-report`)** — формулярът „Заключение по случая“ на бюрото / в папката, чрез който играчът подава финалния си отговор (§11.2).
+- **EvidenceBoard** (M4, опционален) — коркова дъска за свободно подреждане на бележки/улики с конци за играчи, които не искат да пишат на хартия. Системата **не проверява** и не оценява връзките на дъската.
 - **Phone object** — телефонът лежи на бюрото; клик → phone mode.
+- **Без Notebook с цели.**
 
-### „Физически“ vs „дигитални“ документи
+### „Физически“ vs „дигитални“ vs „скрити“ документи
 
-Един и същ `Document` модел, различен renderer:
+Един `Document` модел с четири нива на видимост (`placement`):
 
-- `placement: 'desk'` → хартиен стил (жълтеникава хартия, печат, кламери, redaction с маркер).
-- `placement: 'phone'` → в Files/Gallery/Email.
-- `placement: 'both'` → наличен и на двете места (напр. снимка, която герой показва).
-
-Това е ключово: **не дублираме съдържание**, само темата на показване е различна.
-
-### MVP обхват на бюрото
-
-- 1 фонова сцена.
-- 5 hotspot-а: папка, телефон, дъска, бележник, снимки.
-- Без 3D, без физика, без свободна камера.
-- Преход бюро ↔ телефон с кратък GSAP timeline (fade/scale), skip при повторно отваряне.
+- `'desk'` → хартиен стил в папката на бюрото;
+- `'phone'` → дигитален стил в `Files` / `Gallery`;
+- `'both'` → наличен и на двете места;
+- `'hidden'` → **не се показва в нито един списък** при старт. Достъпен е само чрез директен линк/прикачен файл, след успешен `Gate` (`revealDocument`) или от скрита уеб страница.
 
 ---
 
 ## 9. Domain модели (съдържание)
 
-Всички ID-та са стабилни, lowercase, kebab-case. Всичко се валидира със Zod при зареждане.
+Всички ID-та са стабилни, lowercase, kebab-case. Всичко се валидира със Zod.
 
 ```ts
 type AssetRef = {
@@ -556,14 +533,16 @@ type AssetRef = {
 ```ts
 type Document = {
   id: string
-  type: 'memo' | 'report' | 'email-print' | 'article' | 'transcript' | 'photo' | 'note' | 'webpage'
+  type: 'memo' | 'report' | 'email-print' | 'article' | 'transcript' | 'photo' | 'note' | 'webpage' | 'audio'
   title: string
   authorId?: string
   date?: string              // ISO
-  placement: 'desk' | 'phone' | 'both'
+  placement: 'desk' | 'phone' | 'both' | 'hidden'
+  gateId?: string            // по избор: напр. ПИН/парола за заключен файл
   coverAsset?: AssetRef
+  audioId?: string           // при type: 'audio' или прикачен запис
   body: string               // Markdown + custom directives
-  attachments?: string[]     // document/asset IDs
+  attachments?: string[]     // document IDs
   tags?: string[]
   meta?: Record<string, unknown>
 }
@@ -576,15 +555,109 @@ Markdown директиви (рендират се от наши компоне�
 Извадка от журнала на обажданията...
 :::
 
-:::redact{until="flag:case-opened"}
-Име: ████████
+:::figure{src="media/photo-01.webp" caption="Мястото на инцидента"}
 :::
 
-:::figure{src="media/photo-01.webp" caption="Мястото на инцидента"}
+:::audio{id="call-217" caption="Запис от диспечера, 21:01"}
+:::
+
+:::gate{id="gate-records-admin"}
 :::
 ```
 
-### 9.2. Character
+> Забележка: `:::redact{until="flag:..."}` остава поддържана за диегетично разкриване чрез gate flag (никога чрез `documentRead`).
+
+### 9.2. AudioClip (ново в v2.0)
+
+```ts
+type AudioClip = {
+  id: string
+  title: string
+  src: string                // относителен път в media/ (.mp3 / .ogg)
+  captionsSrc: string        // задължителен WebVTT (.vtt) за достъпност
+  durationSec?: number
+  transcript?: string        // Markdown по избор; НЕ се показва автоматично
+}
+```
+
+Архитектурни правила за аудиото (отговаря на отворения въпрос в `REWORK.md`):
+
+1. **Формат:** `.mp3` или `.ogg` в `media/` + задължителен `.vtt` файл за достъпност.
+2. **Плеър:** минималистичен (`AudioPlayer` в `src/renderers/audio/`) — play/pause, timeline scrub, текущо време / продължителност и бутон „Субтитри“. Без плейлист и без подсказващи маркери „Изслушано“.
+3. **Съдържание на субтитрите:** показват се само при включен toggle „Субтитри“ (или системна настройка за достъпност). `transcript` остава скрит зад изрично действие за достъпност, за да не обезсмисля слушането.
+4. **Не променя прогреса:** пускането на аудио може да запише `PLAY_AUDIO` → `AUDIO_PLAYED` единствено в debug лога, но не отключва нищо.
+
+### 9.3. Gate — Логин и ПИН бариери (ново в v2.0)
+
+Отговаря на отворения въпрос в `REWORK.md`: *„Дали логин екраните са страници от съдържанието с проверка на парола, или отделен механизъм?“*
+
+**Решение:** Отделен декларативен механизъм **`Gate`**, който се прикачва към `WebPage` (чрез `gateId`), към `Document` (заключен файл) или вътре в Markdown (чрез `:::gate{id="..."}`).
+
+```ts
+type Gate = {
+  id: string
+  kind: 'credentials' | 'passcode' // логин (име+парола) или само код/ПИН
+  username?: string                // задължително при kind: 'credentials'
+  secret: string                   // очаквана парола или код
+  caseSensitive?: boolean          // default: true за парола, false за username
+  title?: string
+  prompt?: string                  // диегетичен надпис на формата (без подсказка)
+  failureMessage?: string          // default: „Невалидни данни за достъп.“
+  successPageId?: string           // опционално пренасочване след успех
+  onSuccess?: Effect[]             // напр. revealDocument, revealThread, setFlag
+}
+```
+
+Защо отделен `Gate` вместо логика в самата страница:
+
+1. Позволява един и същ механизъм да обслужва фалшив уеб логин (`/admin`), защитен документ/архив в `Files` или диегетичен ПИН.
+2. Валидацията минава през `SUBMIT_GATE` в `CommandProcessor` (никога директно в React компонент), генерира `GATE_SOLVED` / `GATE_REJECTED` и се пази детерминистично в `SaveGame.gates.solved`.
+3. **Модел на заплахата:** Паролата стои в case пакета, защото това е single-player офлайн пъзел (играчът я разгадава от документите). Това е диегетична игрова механика, не криптографска защита.
+
+### 9.4. WebPage
+
+```ts
+type WebPage = {
+  id: string
+  url: string                // каноничен адрес, напр. https://records.bellcounty.example/incident/4b
+  aliases?: string[]         // алтернативни адреси / пътища
+  title: string
+  site: { name: string; theme?: string }
+  gateId?: string            // ако е зададен, body се скрива зад LoginGate до GATE_SOLVED
+  body: string               // Markdown + directives
+  links?: { label: string; url: string }[]
+  notFoundMessage?: string   // опционален диегетичен текст
+}
+```
+
+- Премахва се `unlockedByDefault`. Всички страници в браузъра са достъпни единствено чрез въвеждане на точния URL (или клик на вътрешен линк от вече отворена страница/имейл), като защитените показват своя `Gate`.
+
+### 9.5. Email
+
+```ts
+type EmailMessage = {
+  id: string
+  from: string
+  to: string[]
+  subject: string
+  date: string
+  body: string
+  attachments?: string[]     // document IDs (вкл. hidden документи или аудио)
+  links?: { label: string; url: string }[]
+}
+
+type EmailThread = {
+  id: string
+  participants: string[]
+  subject: string
+  messages: EmailMessage[]
+  hidden?: boolean           // не се вижда в inbox до revealThread
+}
+```
+
+- Премахва се `unlockCondition` (особено условия по прочетено). Скритите нишки се появяват само чрез `revealThread` от `Gate` или сцена.
+
+### 9.6. Character
 
 ```ts
 type Character = {
@@ -596,269 +669,142 @@ type Character = {
   bio: string                // Markdown
   contacts?: { phone?: string; email?: string; address?: string }
   tags?: string[]
-  secrets?: string[]         // отключват се от story-то
 }
 ```
 
-### 9.3. Email
+- Премахва се story-driven полето `secrets`. Всички разкрития за героите живеят в документи, имейли, аудиозаписи и страници.
 
-```ts
-type EmailMessage = {
-  id: string
-  from: string               // character ID или адрес
-  to: string[]
-  subject: string
-  date: string
-  body: string               // Markdown
-  attachments?: string[]     // document IDs
-  links?: { label: string; url: string }[]
-}
-
-type EmailThread = {
-  id: string
-  participants: string[]
-  subject: string
-  messages: EmailMessage[]
-  unlockCondition?: Condition
-}
-```
-
-### 9.4. WebPage
-
-```ts
-type WebPage = {
-  id: string
-  url: string                // фалшив URL
-  title: string
-  site: { name: string; theme?: string }
-  body: string               // Markdown
-  links?: { label: string; url: string }[]
-  unlockedByDefault?: boolean
-}
-```
-
-### 9.5. Case manifest
+### 9.7. CaseManifest v2
 
 ```ts
 type CaseManifest = {
-  manifestSchemaVersion: 1   // формат на самия case.json
-  contentSchemaVersion: 1    // формат на документите/имейлите/сцените и т.н.
+  manifestSchemaVersion: 1
+  contentSchemaVersion: 2    // вдигната за Discovery модела (AudioClip, Gate, CaseSolution, без objectives)
   id: string
   title: string
-  version: string            // semver на съдържанието на случая
-  engine: string             // semver range, напр. ">=0.1.0 <1.0.0"
+  version: string
+  engine: string
   description: string
   authors: string[]
-  defaultLocale: string      // MVP: 'bg'
-  locales: string[]          // MVP: ['bg']; разширяемо за преводи
+  defaultLocale: string
+  locales: string[]
   cover?: AssetRef
   entry: {
-    introSceneId: string
     deskId: string
+    introSceneId?: string    // по избор; само атмосфера/контекст
+    outroSceneId?: string    // по избор; епилог при прието заключение
+    startUrl?: string        // опционална начална адресна стойност в браузъра
   }
+  solutionId: string         // каноничното заключение за случая
   bundle?: {
-    file: string             // case.zip
+    file: string
     sha256: string
     bytes: number
   }
 }
 ```
 
----
+### 9.8. CaseSolution (край на случая)
 
-## 10. Story System
-
-### 10.1. Три отделни отговорности
-
-| Компонент | Отговорност | Знае за |
-|---|---|---|
-| **Story Interpreter** | Решава *какво* е следващото събитие; изчислява cursor; връща ефекти за flags/objectives | Само domain модели |
-| **Scene Presenter** | Рендира текста, изображенията и изборите | React, Content System |
-| **Animation Controller** | Изпълнява GSAP timeline-и по семантични инструкции | GSAP, DOM |
-
-**Story Interpreter не импортва React, GSAP или DOM.** Това е тестваем, чист модул. Анимациите са *реакция* на presentation state, не част от историята.
-
-### 10.2. Семантични стъпки
-
-Стъпките описват *смисъл*, не конкретна анимация:
+Отговаря на отворения въпрос в `REWORK.md`: *„Как играчът разбира, че е стигнал до края на случая?“*
 
 ```ts
-type SceneStep =
-  | { type: 'say'; speakerId?: string; text: string; style?: 'narration' | 'speech' | 'system' }
-  | { type: 'show'; asset: AssetRef; transition?: 'fade' | 'slide' | 'none'; holdMs?: number }
-  | { type: 'wait'; ms: number }
-  | { type: 'setFlag'; flag: string; value?: unknown }
-  | { type: 'effect'; effect: Effect }
-  | { type: 'choice'; options: { id: string; text: string; effects: Effect[] }[] }
-
-type Scene = {
+type SolutionQuestion = {
   id: string
-  kind: 'intro' | 'cutscene' | 'dialogue'
-  background?: AssetRef
-  steps: SceneStep[]
-}
-```
-
-`transition: 'fade'` е семантична подсказка. Animation Controller решава дали да е GSAP fade, CSS fade или instant при `prefers-reduced-motion`.
-
-### 10.3. Условия и triggers
-
-```ts
-type Condition = {
-  all?: Condition[]
-  any?: Condition[]
-  not?: Condition
-  flag?: string
-  documentRead?: string
-  emailRead?: string
-  pageVisited?: string
-  evidence?: string
-  connection?: { from: string; to: string; relationId?: string }
-  deductionSolved?: string
-  objectiveDone?: string
+  prompt: string             // напр. „Кой е подал втория сигнал в 21:01?“
+  kind: 'character' | 'document' | 'choice' | 'text'
+  options?: string[]         // IDs или текстови опции при choice
+  accepted: string[]         // нормализирани приемливи отговори (trim/lowercase за text)
 }
 
-type Trigger = {
-  id: string
-  on: GameFact['type']
-  match?: Record<string, unknown>
-  when?: Condition
-  run: Effect[]
-  priority?: number
-}
-```
-
-### 10.4. Objectives
-
-```ts
-type Objective = {
-  id: string
-  title: string
-  description: string
-  order: number
-  completeWhen: Condition
-  optional?: boolean
-}
-```
-
-### 10.5. Интро на случай
-
-1. Case Distribution инсталира случая (M6).
-2. Hub-ът показва „Нов случай“.
-3. `entry.introSceneId` се пуска като overlay.
-4. След последната стъпка → `desk` + първа цел + нотификация.
-5. Intro е skip-ваем; skip-ът прилага същите flags/objectives, но без presentation стъпките.
-
-MVP интро: 3–5 стъпки (fade на 2–3 картинки + текст). Без сложни ефекти.
-
----
-
-## 11. Investigation System
-
-### 11.1. Три различни понятия
-
-| Понятие | Какво е | Кой го създава | Може ли да се променя |
-|---|---|---|---|
-| **Evidence** | Открито доказателство (факт от света) | Story/Content при прочитане/добавяне | Не се трие; може да се маркира като „ново“ |
-| **Connection** | Връзка между две улики, направена от играча | Играчът (pin + draw) | Да — добавя се и се премахва |
-| **Deduction** | Логическо заключение, валидирано от системата | Правило в случая, задействано от условия | Веднъж решено, остава решено (по подразбиране) |
-
-Това разделение дава свобода: играчът може да прави и маха връзки, без да „чупи“ открити заключения.
-
-### 11.2. Модел
-
-```ts
-type Evidence = {
-  id: string
-  title: string
-  summary: string
-  kind: 'document' | 'photo' | 'testimony' | 'digital' | 'physical'
-  sourceRef?: { type: 'document' | 'email' | 'page' | 'gallery'; id: string }
-  media?: AssetRef
-  tags?: string[]
-}
-
-type Connection = {
-  id: string
-  from: string               // evidence ID
-  to: string                 // evidence ID
-  relationId?: string        // опционално, от case-defined relations
-}
-
-type Deduction = {
-  id: string
-  title: string
-  description?: string
-  requires: {
-    evidenceAll?: string[]
-    evidenceAny?: string[]
-    connections?: { from: string; to: string; relationId?: string }[]
-    flags?: string[]
-    deductions?: string[]
-  }
-  effects: Effect[]
-  once?: boolean             // default true
-  retractable?: boolean      // default false
-  priority?: number
-  hint?: string
-}
-
-// Край на случая: един или няколко възможни пътя.
 type CaseSolution = {
   id: string
-  alternatives: {
-    id: string
-    title?: string
-    requires: {
-      deductions?: string[]
-      evidenceAll?: string[]
-      flags?: string[]
-    }
-    outcomeSceneId?: string
-    partialCredit?: number
-  }[]
+  title: string
+  description?: string       // диегетичен увод на формуляра
+  questions: SolutionQuestion[]
+  outroSceneId?: string
+  wrongAnswerMessage?: string // неутрално съобщение без подсказка кой отговор е грешен
 }
 ```
 
-### 11.3. Отговори на важните въпроси
+- **Как работи:** Играчът може да отвори формата „Заключение по случая“ на бюрото по всяко време. Само когато **всички** въпроси съвпадат с `accepted`, `SUBMIT_SOLUTION` излъчва `SOLUTION_ACCEPTED` → пуска се `outroSceneId` (ако има) и случаят приключва. При грешка се показва единно неутрално съобщение (без „2 от 3 верни“), което предотвратява налучкването въпрос по въпрос.
 
-| Въпрос | Решение |
-|---|---|
-| Грешна връзка между две улики? | Разрешена е. Не дава наказание и не блокира. Правилата просто не я удовлетворяват. След N опита може да се покаже мека подсказка (по-късно). |
-| Една улика в няколко дедукции? | Да, по дизайн. Уликата е факт; дедукциите са различни заключения. |
-| Повторно изпълнение на дедукция? | Идемпотентно. `solved` сет + `appliedEffects` ключове. Ефектите не се прилагат втори път. |
-| Премахване на връзка? | Да. По подразбиране вече решените дедукции **остават** решени (monotonic), за да не се губи прогрес. При `retractable: true` дедукцията може да се „свали“, ако връзката се махне. |
-| Противоречиви доказателства? | Моделират се явно: дедукция/флаг `contradiction`, който показва конфликт и може да отключи допълнителна сцена. Системата не „съди“ автоматично кой е прав. |
-| Няколко възможни решения? | `CaseSolution` поддържа `alternatives`; завършването на който и да е вариант може да приключи случая. MVP: един вариант. |
+---
 
-### 11.4. Оценка (детерминистична)
+## 10. Discovery и Scene System (заменя старата Story System)
 
-1. След релевантен факт (`EVIDENCE_ADDED`, `CONNECTION_ADDED/REMOVED`, `FLAG_SET`, `DOCUMENT_READ`...) се пуска evaluation.
-2. Всички дедукции се сортират по `priority`, после по `id` (стабилно).
-3. За всяка: проверява се `requires` срещу текущия state.
-4. Ако е изпълнена и не е решена → маркира се `solved`, факт `DEDUCTION_SOLVED`, ефектите се превръщат в команди.
-5. Ако е `retractable` и условията вече не са изпълнени → `unsolved` + ефект (по избор на случая).
-6. Новите факти могат да задействат нови правила; processor-ът ги обработва в опашка с лимит.
+### 10.1. Discovery System (`src/domain/discovery/`)
 
-### 11.5. MVP
+Отговаря на скритите слоеве без UI насочване:
 
-- 5–8 улики, 1–2 дедукции, 1 ключова цел.
-- Връзките се чертаят с SVG; drag на pin-ове.
-- Без автоматично „позна“ — играчът трябва да направи връзката.
-- Единствено решение.
+1. **URL нормализация и резолвиране:**
+   - Адресната лента на браузъра нормализира въведения адрес (`trim`, lowercase на протокол/host, премахване на излишен trailing slash, добавяне на `https://` при липса на схема).
+   - Търси точно съвпадение по `page.url` или `page.aliases`.
+   - При съвпадение: ако страницата има `gateId` и не е в `gates.solved` → показва `Gate` формата; иначе рендира `WebPage`.
+   - При липса на съвпадение: показва **диегетична 404 страница**, която не разкрива дали домейнът или пътят са „почти верни“.
+   - **Без автодопълване, предложения или история от налични страници.**
+2. **Скрити пътища (пример от `REWORK.md`):**
+   - В документ се споменава адрес (без да е в браузъра).
+   - В аудио запис се чува, че административният вход е на `<адрес>/admin`.
+   - На `<адрес>/admin` има `WebPage` с `gateId`.
+   - Играчът събира име и парола от други два документа и отключва достъпа.
+3. **Seed на видимото съдържание при `START_CASE`:**
+   - В папката на бюрото: документи с `placement: 'desk' | 'both'`.
+   - В телефона (`Files`/`Gallery`): документи с `placement: 'phone' | 'both'`.
+   - В `Email`: нишки без `hidden: true`.
+   - В `Browser`: празна начална страница с адресна лента (освен ако случаят не задава неутрален `startUrl`, напр. локална търсачка/портал).
+
+### 10.2. Проектиране на пъзели и дълбочина за MVP
+
+Отговаря на отворения въпрос в `REWORK.md`: *„Колко слоя скрити връзки и колко документа са разумни за MVP?“*
+
+- **Оптимален обхват за MVP (демо случай):** **2–3 слоя дълбочина** и **8–12 артефакта**:
+  - **Слой 0 (стартов пакет):** 3–4 документа на бюрото + 1–2 имейла + 1–2 базови файла/снимки.
+  - **Слой 1 (първо извличане):** частичен адрес или име на публичен архив в документ → играчът го сглобява и въвежда в браузъра.
+  - **Слой 2 (комбинация от източници):** аудио запис разкрива под-пътя (`/admin`) и контекста; два отделни документа дават елементите на потребителското име и паролата/изчислението.
+  - **Слой 3 (разкритие и решение):** успешният логин разкрива скрития вътрешен запис/документ → противоречието става очевидно → играчът попълва `CaseSolution`.
+- **Правило за честност:** всяка парола и скрит под-път трябва да има ясна логическа следа в материалите (без гадаене на случайни низове).
+
+### 10.3. Scene System (`src/domain/story/`)
+
+Старата Story System се свива до чист **Scene System** за `intro`, `outro` и `cutscene`:
+
+- **Запазват се трите отговорности от v0.4:**
+  - **Scene Interpreter** (чист модул, без React/GSAP/DOM) — cursor, steps, remaining effects при skip;
+  - **Scene Presenter** (`StoryOverlay`) — рендира `say`, `show`, `wait`, `setFlag`, `effect`, `choice`;
+  - **Animation Controller** (`useSceneAnimation`) — GSAP timelines с `prefers-reduced-motion` fallback.
+- **Премахват се:** `Objective`, `ObjectiveTracker`, `StoryToasts`, `notify` ефекти и `Trigger` правила, слушащи за `DOCUMENT_READ`/`EMAIL_READ`/`PAGE_VISITED`.
+- **Интро поведение:** ако `manifest.entry.introSceneId` е зададен, пуска се като overlay при старт; след последната стъпка (или при Skip, който прилага оставащите `setFlag` / `reveal*` ефекти) играта преминава директно към `desk` **без стартови цели и без нотификации**.
+
+---
+
+## 11. Investigation System и край на случая
+
+### 11.1. Какво отпада от v0.4
+
+- Отпадат автоматичните `Deduction` правила, които изскачат при свързване на улики.
+- Отпадат `ObjectiveTracker` и вътрешните `objectives` („Дали целите остават само вътрешна логика?“ → **Не.** Прогресът се измерва само чрез решени `gates`, `revealed` съдържание и `CaseSolution`).
+
+### 11.2. Какво остава и се добавя (M4)
+
+1. **Заключение по случая (`CaseReport` / `CaseSolution`):**
+   - Единствената формална проверка в случая.
+   - Без точки за напредък, без подсказка кой въпрос е сгрешен.
+   - При `SOLUTION_ACCEPTED` → пуска `outroSceneId` (ако има) и маркира случая като завършен.
+2. **Опционална свободна дъска (`EvidenceBoard`):**
+   - Остава незадължителен инструмент за играчи, които искат визуално да си закачат картички и конци на бюрото (алтернатива на лист хартия).
+   - Грешните или непълните връзки не се оценяват и не блокират нищо.
 
 ---
 
 ## 12. Case Distribution (M6)
 
-Модулът се създава едва когато стигнем до външни случаи. До тогава демо случаят се зарежда локално през Content System.
+Модулът се създава едва при външни случаи; дотогава демо случаят се зарежда локално през Content System.
 
 ### 12.1. Модел на разпространение
 
-- Всеки случай е **пакет**: `case.json` + `documents/` + `emails/` + `web/` + `characters/` + `media/` + `story/` + `investigation/`, архивиран като `case.zip`.
-- **Registry** файл `index.json` изброява случаите и версиите.
-- Registry-то и пакетите живеят в **отделно GitHub repo** (препоръчително), сервирано през **jsDelivr** (CORS + CDN + versioning) с fallback към `raw.githubusercontent.com`.
-- MVP: един демо случай, генериран от `cases/`. До M6 се зарежда директно от Content System; след M6 минава през същия install pipeline като външните.
+- Всеки случай е **пакет**: `case.json` + `documents/` + `emails/` + `web/` + `characters/` + `media/` + `story/` + `gates/` + `solution/`, архивиран като `case.zip`.
+- **Registry** файл `index.json` изброява случаите и версиите, сервиран през **jsDelivr** (пиннат `@<commit>`) с fallback към `raw.githubusercontent.com`.
 
 ### 12.2. Registry формат
 
@@ -868,11 +814,11 @@ type CaseSolution = {
   "cases": [
     {
       "id": "perfect-neighbor",
-      "title": "The Perfect Neighbor",
-      "version": "0.1.0",
+      "title": "Перфектната съседка",
+      "version": "0.4.0",
       "engine": ">=0.1.0 <1.0.0",
       "manifestSchemaVersion": 1,
-      "contentSchemaVersion": 1,
+      "contentSchemaVersion": 2,
       "description": "Разследване на смъртта на А. Дж. Колман.",
       "cover": "https://cdn.jsdelivr.net/gh/org/cases@<commit>/perfect-neighbor/cover.webp",
       "bundle": {
@@ -884,8 +830,6 @@ type CaseSolution = {
   ]
 }
 ```
-
-> `@<commit>` вместо `@main` е важна детайл: пинва конкретна версия и намалява риска от подмяна на registry-то. Виж §16.
 
 ### 12.3. Pipeline (инсталация)
 
@@ -902,129 +846,109 @@ sequenceDiagram
   L->>L: SHA-256 + размер
   L->>L: ZIP защити (брой, размер, пътища)
   L->>L: unzip (fflate)
-  L->>V: validate case.json + content
+  L->>V: validate case.json + content (v2)
   V-->>L: ok / errors
   L->>L: version checks (12.6)
   L->>DB: атомарен запис на case + assets
   L->>L: migrations (ако е update)
-  L-->>UI: installed -> play intro
+  L-->>UI: installed -> play intro (if configured)
 ```
 
 ### 12.4. Правила
 
-- **Никакъв отдалечен JS.** Пакетът съдържа само JSON/Markdown/статични HTML (без JS)/изображения/аудио.
-- Всички файлове се валидират с Zod; непознати полета се отхвърлят или игнорират явно.
-- `sha256` и `bytes` се проверяват преди инсталация.
-- `engine` range, `manifestSchemaVersion` и `contentSchemaVersion` се проверяват по общия договор в §12.6.
-- Инсталацията е **атомарна**: при грешка не оставя половин случай.
-- Ъпдейт: запазва save-а, ако схемите са съвместими; иначе миграция или ясен warning.
-- Деинсталация: трие case + assets, но пази save по избор.
+- **Никакъв отдалечен JS.** Пакетът съдържа само JSON/Markdown/медия (изображения + MP3/OGG + WebVTT).
+- Всички файлове се валидират с Zod; непознати полета се отхвърлят.
+- `sha256`, `bytes`, `engine` range, `manifestSchemaVersion` и `contentSchemaVersion` се проверяват преди инсталация.
+- Инсталацията е **атомарна**; ъпдейтът пази save-а при съвместими схеми.
 
 ### 12.5. Offline
 
-- След инсталация текстовете са в IndexedDB, медията в Cache Storage.
-- **Но:** пълният офлайн (включително app shell) изисква Service Worker. До M7 играта работи офлайн само ако вече е заредена; виж §18.
+- След инсталация текстовете са в IndexedDB, медията (вкл. аудио и `.vtt`) в Cache Storage.
+- Пълният офлайн (app shell) идва с Service Worker в M7.
 
 ### 12.6. Версиониране и съвместимост (общ договор)
 
-Има **седем различни версии**. Не се смесват и не се използват една вместо друга.
+Запазва се пълният 7-версионен договор от v0.4, като `contentSchemaVersion` се вдига на **2** заради новите Discovery модели (`AudioClip`, `Gate`, `CaseSolution`, `placement: 'hidden'`) и премахването на `objectives`/`notifications`:
 
 | Поле | Къде живее | Какво описва | Кой го вдига |
 |---|---|---|---|
-| `registrySchemaVersion` | `index.json` (top-level) | Формат на registry файла | Engine |
-| `manifestSchemaVersion` | `case.json` + registry entry | Формат на `case.json` | Engine |
-| `contentSchemaVersion` | `case.json` + registry entry + save | Формат на content entity схемите (Document, Email, Character, WebPage, Evidence, Deduction, Scene, Trigger...) | Engine |
-| `engine` (semver range) | `case.json` + registry entry | С кои engine версии работи случаят | Автор на случая |
-| `version` (case semver) | `case.json` + registry entry | Версия на съдържанието на случая | Автор на случая |
+| `registrySchemaVersion` | `index.json` | Формат на registry файла | Engine |
+| `manifestSchemaVersion` | `case.json` + registry | Формат на `case.json` | Engine |
+| `contentSchemaVersion` | `case.json` + registry + save | Формат на content entity схемите | Engine |
+| `engine` (semver range) | `case.json` + registry | Поддържани engine версии | Автор на случая |
+| `version` (case semver) | `case.json` + registry | Версия на съдържанието | Автор на случая |
 | `saveSchemaVersion` | `SaveGame` | Формат на save файла | Engine |
-| `engineVersion` | `SaveGame` | Кой engine е писал save-а (диагностика и миграции) | Engine |
+| `engineVersion` | `SaveGame` | Кой engine е писал save-а | Engine |
 
-Ключови разграничения:
-
-- **`manifestSchemaVersion` ≠ версия на случая.** Вдига се само когато се промени *формата* на `case.json` (полета, структура).
-- **`contentSchemaVersion` ≠ версия на случая.** Вдига се, когато се промени *формата* на content entity-тата. Всички случаи, които използват новите полета, трябва да декларират новата стойност.
-- **`version` (case semver)** е версията на *съдържанието*: нов документ, поправена печатна грешка, баланс. Не променя схемите.
-- **`engine`** е *диапазон*, който случаят поддържа, а `engineVersion` в save-а е *конкретната* версия, която го е записала.
-- **`contentSchemaVersion` е едно глобално число** за всички content entity-та (документ, имейл, герой, страница, улика, дедукция, сцена, trigger). Не версионираме всяка схема поотделно — иначе комбинациите стават неуправляеми.
-
-#### Engine константи (M0)
+#### Engine константи
 
 ```ts
-const ENGINE_VERSION = '0.1.0'
+const ENGINE_VERSION = '0.2.0'
 const SUPPORTED_REGISTRY_SCHEMAS = [1]
 const SUPPORTED_MANIFEST_SCHEMAS = [1]
-const SUPPORTED_CONTENT_SCHEMAS = [1]   // по-стари се нормализират с read-time adapters
-const CURRENT_SAVE_SCHEMA = 1
+const SUPPORTED_CONTENT_SCHEMAS = [2]   // при нужда v1 се адаптира през adapters.ts
+const CURRENT_SAVE_SCHEMA = 2
 ```
 
-#### Правила за съвместимост
+#### Правила за съвместимост и миграции
 
-| Проверка | Кога | При несъвместимост |
-|---|---|---|
-| `registrySchemaVersion` | при fetch на registry | Отказ + „обнови играта“ |
-| `engine` range | преди install и преди старт | Отказ; предложение за ъпдейт |
-| `manifestSchemaVersion` | при install (след unzip) | Отказ |
-| `contentSchemaVersion` (install) | при install | По-стар + adapter → нормализация; по-нов → отказ |
-| `contentSchemaVersion` (save) | при load | Save по-стар + adapter → миграция; save по-нов → отказ (downgrade) |
-| `saveSchemaVersion` | при load | Миграционна верига; ако липсва → диалог |
-| `caseVersion` | при update / load | Reference integrity check; при липсващи ID-та → диалог |
-
-Допълнително:
-
-1. **Registry entry vs manifest:** `manifestSchemaVersion` и `contentSchemaVersion` в registry-то трябва да съвпадат с тези в `case.json` вътре в пакета. Разминаване → отказ (stale registry или подмяна).
-2. **По-нов save срещу по-стар случай:** downgrade не се поддържа автоматично. Играчът избира: запази старата версия на случая (ако е инсталирана) или започни наново.
-3. **Същият `contentSchemaVersion`, различна `caseVersion`:** пуска се reference integrity check върху всички ID-та в save-а (документи, имейли, улики, цели, сцени, връзки). Ако всичко съществува → продължава; иначе → диалог.
-4. **Никакъв тих reset.** Липсваща миграция или липсващ ID винаги води до ясен диалог с опции.
-
-#### Кой притежава миграциите
-
-- **Engine** притежава:
-  - `domain/persistence/migrations.ts` — `saveSchemaVersion` верига `vN → vN+1`;
-  - `domain/content/adapters.ts` — read-time нормализация на по-стари `contentSchemaVersion` към текущата.
-- **Case пакетът не носи код за миграции.** Той само декларира версии и вдига `version`. Това е следствие от правилото „без отдалечен JS“.
-- Ако case премахне ID, което save-ът ползва, и няма adapter → диалог, не crash.
-
-#### Кога се вдига кое
-
-| Промяна | Вдига се |
-|---|---|
-| Нов/редактиран документ, имейл, сцена, улика | `version` (case semver) |
-| Промяна във формата на content entity | `contentSchemaVersion` (engine) + всички засегнати случаи |
-| Промяна във формата на `case.json` | `manifestSchemaVersion` (engine) |
-| Промяна във формата на `index.json` | `registrySchemaVersion` (engine) |
-| Промяна във формата на `SaveGame` | `saveSchemaVersion` (engine) + миграция |
-| Нов engine release | `engineVersion`; при нужда — нови поддържани schema диапазони |
+- Registry entry и `case.json` трябва да съвпадат по `manifestSchemaVersion` и `contentSchemaVersion`.
+- `domain/persistence/migrations.ts` притежава веригата за `saveSchemaVersion`; `domain/content/adapters.ts` притежава read-time нормализацията за `contentSchemaVersion`.
+- Case пакетите никога не носят миграционен код.
+- Липсваща миграция или счупена референция при update → ясен диалог, **никога** тих reset.
 
 ---
 
 ## 13. Persistence и версии
 
-### 13.1. IndexedDB stores
+### 13.1. IndexedDB & Cache Storage
 
-| Store | Ключ | Стойност |
-|---|---|---|
-| `cases` | `caseId` | manifest + install meta |
-| `caseFiles` | `caseId + path` | текстови файлове |
-| `saves` | `caseId + slot` | SaveGame |
-| `settings` | key | настройки |
-| `registryCache` | url | последен index.json |
+Запазват се 5-те IndexedDB store-а (`cases`, `caseFiles`, `saves`, `settings`, `registryCache`) и `Cache Storage` (`case-assets-v1` за изображения, аудио и `.vtt` файлове).
 
-### 13.2. Cache Storage
-
-- Медия на инсталирани случаи (`case-assets-v1`).
-- Ключове: `caseId/assetPath`.
-
-### 13.3. SaveGame (подсилен)
+### 13.2. SaveGame v2
 
 ```ts
 type SaveGame = {
-  saveSchemaVersion: number       // формат на този save (виж §12.6)
-  engineVersion: string           // кой engine го е писал
-  contentSchemaVersion: number    // content схема на случая при записа
+  saveSchemaVersion: 2
+  engineVersion: string
+  contentSchemaVersion: 2
   caseId: string
-  caseVersion: string             // semver на съдържанието на случая
+  caseVersion: string
   createdAt: string
   updatedAt: string
+
+  // Inert телеметрия / вътрешен контекст (не се показва като unread, не отключва прогрес)
+  reading: {
+    documents: string[]
+    emails: string[]
+    audio: string[]
+  }
+
+  browser: {
+    visitedUrls: string[]
+    currentUrl?: string
+  }
+
+  gates: {
+    solved: string[]
+    attempts: { gateId: string; username?: string; at: string; ok: boolean }[] // БЕЗ пароли!
+  }
+
+  revealed: {
+    documents: string[]
+    threads: string[]
+  }
+
+  solution: {
+    solved: boolean
+    attempts: { solutionId: string; at: string; accepted: boolean }[]
+  }
+
+  investigation: {
+    evidenceIds: string[]
+    pinned: { evidenceId: string; x: number; y: number }[]
+    connections: Connection[]
+  }
 
   story: {
     flags: Record<string, unknown>
@@ -1035,68 +959,25 @@ type SaveGame = {
       waitingFor?: 'advance' | 'choice'
       choiceId?: string
     }
-    objectives: Record<string, 'active' | 'done' | 'failed'>
-  }
-
-  investigation: {
-    evidenceIds: string[]
-    pinned: { evidenceId: string; x: number; y: number }[]
-    connections: Connection[]
-    deductions: Record<string, 'solved'>
-  }
-
-  reading: {
-    documents: string[]
-    emails: string[]           // threadId/messageId
-    pages: string[]
-  }
-
-  mailbox: {
-    receivedThreads: string[]  // ADD_EMAIL; разграничено от прочетените (reading.emails)
-  }
-
-  phone: {
-    unlockedApps: string[]
-    unlockedUrls: string[]
-    notificationsRead: string[]
   }
 
   navigation: {
-    mode: 'desk' | 'phone'
+    mode: 'desk' | 'phone' | 'board'
     phoneAppId?: string
     phoneRoute?: string
   }
 
-  appliedEffects: string[]     // idempotency ключове на приложени ефекти
-  commandSeq: number           // последна обработена команда (за debug/replay)
+  appliedEffects: string[]
+  commandSeq: number
 }
 ```
 
-### 13.4. Autosave
+> **Критично правило:** Паролите/секретите, въведени в `SUBMIT_GATE`, **никога** не се записват в `SaveGame` или в debug лога.
 
-- След **всяка успешно приложена персистентна команда** (debounce ~800ms).
-- Допълнително при `visibilitychange` → hidden и `pagehide` (за мобилни браузъри).
-- Autosave listener е абонат на факти, но записва **snapshot от store**, не собствени данни.
+### 13.3. Autosave, миграции и replay защита
 
-### 13.5. Миграции
-
-- `saveSchemaVersion` се вдига при промяна на формата на save-а.
-- `domain/persistence/migrations.ts` съдържа верига `vN → vN+1`; всяка стъпка е чиста функция `SaveGameVn → SaveGameVn+1`.
-- `domain/content/adapters.ts` нормализира по-стари `contentSchemaVersion` стойности към текущата при четене (без промяна на файловете на случая).
-- При load се проверяват подред: `saveSchemaVersion` → `contentSchemaVersion` → `caseVersion` (reference integrity). Пълните правила са в §12.6.
-- Ако няма миграция или липсва референция → **ясен диалог** с опции (запази стара версия / нов save / export). Никога тих reset.
-- Case пакетите не носят миграционен код; те само декларират версии.
-
-### 13.6. Replay защита (критично)
-
-При зареждане на save:
-
-1. State се хидрира **преди** да се включат rule listener-ите (`hydrating` флаг).
-2. Не се emit-ват факти за вече прочетени документи, добавени улики и завършени сцени.
-3. `appliedEffects` пази ключовете на еднократните ефекти; повторното им прилагане е no-op.
-4. Intro не се пуска отново, ако `completedScenes` съдържа неговия ID.
-5. Текуща сцена се възстановява от `story.scene.cursor`; ако е била в избор — чака избор, не преиграва.
-6. Навигацията се възстановява от `navigation`, но ако app вече не е отключен → fallback към desk.
+- Autosave след персистентна команда (debounce ~800ms) + `visibilitychange` (hidden) + `pagehide`.
+- При load: state се хидрира с `hydrating` флаг преди включване на правила; не се emit-ват повторни факти; `appliedEffects` пази идемпотентност; `completedScenes` предотвратява повторно пускане на intro; текуща сцена се възстановява от `story.scene.cursor`.
 
 ---
 
@@ -1104,291 +985,154 @@ type SaveGame = {
 
 ### 14.1. Формат
 
-- **Език:** всичко — UI, случаи, документи, имейли, страници — е на **български**. ID-та и ключовете са езиково неутрални.
-- **Документи/имейли/страници:** Markdown + frontmatter/JSON + custom directives. Без HTML, без JS.
-- **Герои, улики, връзки, дедукции, сцени:** JSON/YAML, валидирани със Zod.
-- **Медия:** WebP/AVIF + при нужда PNG/JPEG fallback; аудио MP3/OGG по-късно.
-- **HTML страници:** в MVP **не се поддържат**. Всички „сайтове“ са Markdown, рендирани от нашия renderer. Ако по-късно потрябва статичен HTML — само без JS, в sandbox (виж §16).
+- **Език:** всичко — UI, случаи, документи, имейли, страници, аудио субтитри — е на **български**. ID-та и ключове са английски, `kebab-case`.
+- **Документи / имейли / страници:** Markdown + frontmatter/JSON + custom directives. Без HTML, без JS.
+- **Герои, сцени, gates, решения:** JSON/YAML, валидирани със Zod.
+- **Медия:** WebP/AVIF (PNG/JPEG fallback) за изображения; **MP3/OGG + WebVTT (`.vtt`)** за аудио.
+- **HTML страници:** не се поддържат в MVP.
 
 ### 14.2. Workflow на автора
 
 1. Създава папка `cases/<case-id>/`.
-2. Пише `case.json` (мета, entry).
-3. Слага документи в `documents/`, имейли в `emails/`, страници в `web/`, герои в `characters/`, медия в `media/`.
-4. Пише `story/intro.json` + `story/triggers.json`.
-5. Дефинира улики, връзки, дедукции и решение в `investigation/`.
-6. Пуска `npm run case:validate -- <case-id>` (Zod + broken refs + duplicate IDs).
-7. Пуска `npm run case:pack -- <case-id>` → пакет + sha256.
-8. Качва в cases repo → registry-то се обновява.
+2. Пише `case.json` (`contentSchemaVersion: 2`, `solutionId`).
+3. Слага видимите материали и скритите слоеве (`documents/`, `emails/`, `web/`, `characters/`, `media/`).
+4. Дефинира `gates/` (логин/ПИН бариери) и `solution/` (въпроси и приемливи отговори).
+5. Пише `story/story.json` само ако има intro/outro/cutscene.
+6. Пуска `npm run case:validate -- <case-id>`.
+7. Пуска `npm run case:pack -- <case-id>` → пакет + SHA-256.
 
-### 14.3. Валидация
+### 14.3. Статична валидация (`case:validate`)
 
-- Всички референции (`authorId`, `attachments`, `evidenceId`, asset пътища) се проверяват.
-- Липсващ файл = build error, не тихо счупена игра.
-- Дублирани ID-та = error.
-- Непознати полета = error (strict schema).
+Освен проверките от v0.4 (Zod, duplicate IDs, broken refs, escape на asset пътища), `case:validate` гарантира и правилата на `REWORK.md`:
 
-### 14.4. Бъдещи authoring tools
-
-- Zod схемите са single source; от тях се генерира **JSON Schema** за autocomplete в редактор.
-- Възможен е лек case editor по-късно (форма за мета, списък документи, visual triggers), но **не е MVP**.
-- Схемите трябва да са удобни за генериране от tool, не само за ръчно писане (стабилни ID-та, явни ref-ове, без скрити default-и).
+1. **Забранени v1 елементи:** отхвърля `objectives`, `notify`, `unlockApp`, `unlockUrl`.
+2. **Inert Reading проверка:** отхвърля всякакви правила или условия, които зависят от `DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED` или `reading.*`.
+3. **Аудио цялост:** всеки `AudioClip` трябва да сочи към наличен аудио файл и наличен `.vtt` файл със субтитри.
+4. **Gate и Solution цялост:** всяка референция към `gateId` и `solutionId` трябва да съществува; всеки `credentials` gate трябва да има `username` и `secret`.
+5. **Reachability проверка (графова):** всяко `hidden` съдържание (`placement: 'hidden'`, `email.hidden`, или страница с `gateId`) трябва да е достижимо от поне един публичен URL, вътрешен линк, прикачен файл или `Gate.onSuccess`. Недостижим скрит файл = грешка при валидация.
 
 ---
 
 ## 15. Анимации
 
-### 15.1. MVP
-
-- **GSAP** само в **Animation Controller**: intro стъпки, бюро ↔ телефон преход, notification toast, app отваряне/затваряне.
-- **CSS** за: hover/press, fade, skeleton, badge pulse, redaction reveal.
-- Всичко с `prefers-reduced-motion` fallback (instant/fade).
-- Skip бутон за intro; skip прилага състоянието, не само визуално прескача.
-- Без звук, без частици, без 3D.
-
-### 15.2. По-късно
-
-- GSAP timeline-и за по-богати cutscene-и (camera, glitch, typewriter).
-- Motion за layout/gesture анимации (app icon → screen).
-- Three.js за 1–2 изолирани момента (3D доказателство, CRT ефект).
-- Rive/Lottie, ако има векторни анимации от артиста.
-- Howler.js за звук и ambience.
-
-### 15.3. Технически правила
-
-- Всяка GSAP анимация в `gsap.context()` и cleanup при unmount.
-- Не анимираме layout-свойства; само `transform`/`opacity`.
-- Пауза на анимации при скрит таб.
-- Никакви безкрайни анимации зад текстове за четене.
-- Story Interpreter не знае за GSAP; само подава семантични стъпки.
+- **GSAP** остава само в **Animation Controller**: intro/outro/cutscene стъпки, преход бюро ↔ телефон, отваряне/затваряне на app.
+- **CSS** за: hover/press, fade, skeleton, redaction reveal.
+- **Премахнати:** анимации за notification toasts, badge pulse и objective completion.
+- Всичко спазва `prefers-reduced-motion`, ползва `gsap.context()` с cleanup и анимира само `transform`/`opacity`.
 
 ---
 
 ## 16. Сигурност и доверие към свалено съдържание
 
-Тъй като случаите идват от GitHub, третираме ги като **полу-доверени**.
+Запазва се пълният модел от v0.4:
 
-### 16.1. Trust model
-
-| Механизъм | Какво гарантира | Какво НЕ гарантира |
-|---|---|---|
-| HTTPS | Транспортна цялост | Произход на съдържанието |
-| SHA-256 | Пакетът не е повреден/променен спрямо registry записа | Че registry записът е автентичен |
-| Semver + schema | Съвместимост | Добронамереност |
-| Пиннат git commit | Конкретна версия на registry-то | Подмяна на commit-а в upstream |
-| Цифров подпис (бъдеще) | Произход и автентичност | — |
-
-> **Важно:** SHA-256 е проверка за **цялост**, не за **произход**. Ако някой подмени пакета и едновременно подмени hash-а в registry-то, проверката минава. За MVP разчитаме на доверен registry URL; при публично разпространение добавяме подписване (ed25519) с вграден public key.
-
-### 16.2. ZIP защити (задължителни в Case Loader)
-
-- Отхвърляне на:
-  - абсолютни пътища (`/`, `C:\`), `..`, backslash, NUL, drive letters;
-  - symlinks и hardlinks;
-  - дублирани пътища и case-insensitive колизии;
-  - encrypted entries.
-- Allowlist за пътища: `^[a-z0-9][a-z0-9._/-]*$` (lowercase, без интервали).
-- Лимити (конфигурируеми):
-  - max брой entries: **2000**;
-  - max размер на файл: **10 MB**;
-  - max общ uncompressed размер: **100 MB**;
-  - max compression ratio: **100:1**;
-  - max дължина на текст: **1 MB** на документ.
-- Валидация на всеки път срещу списъка във `case.json`; непознат файл → отказ.
-- Разархивиране със **стриктно отчитане на размера** (не разчитаме на zip header-а).
-- Атомарност: разархивира се във временен namespace; при грешка се изтрива.
-
-### 16.3. HTML и Markdown
-
-- **MVP: без HTML в случаите.** Само Markdown, рендиран от нашия renderer.
-- Markdown: `react-markdown` + `rehype-sanitize`; raw HTML е забранен.
-- Custom directives се рендират от **наши** компоненти с allowlist на props.
-- Ако по-късно има статичен HTML:
-  - `sandbox=""` (без `allow-scripts`, без `allow-same-origin`);
-  - CSP: `default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'`;
-  - `referrerpolicy="no-referrer"`, без top navigation;
-  - **никакъв** `postMessage` bridge в MVP на HTML страниците.
-- Ако някога потрябва JS в страниците → отделно решение + подписване + sandbox с уникален origin; не се допуска по подразбиране.
-
-### 16.4. Други
-
-- Zod валидация на всеки файл; strict schema.
-- Лимити за брой/размер на медия.
-- Без мрежови заявки от страна на случай-а.
-- Registry host allowlist в настройки (за custom registry).
+- **Trust model:** HTTPS (транспорт), SHA-256 + размер (цялост), SemVer + Zod schema (съвместимост), пиннат git commit (версия на registry), бъдещо Ed25519 подписване (произход).
+- **ZIP защити в Case Loader:** отхвърляне на абсолютни пътища, `..`, symlinks/hardlinks, case-insensitive колизии, encrypted entries; allowlist `^[a-z0-9][a-z0-9._/-]*$`; лимити: 2000 entries, 10 MB на файл, 100 MB общо, max ratio 100:1, 1 MB на текст; атомарно разархивиране.
+- **Markdown и HTML:** `react-markdown` + `rehype-sanitize`; без raw HTML и без JS в случаите; при евентуален статичен HTML по-късно — `sandbox=""` + строг CSP.
+- **Явна бележка за `Gate` пароли:** Паролите и кодовете в `gates/` са **игрова механика**, не механизъм за сигурност. Те присъстват в локалния case пакет; целта е честна дедукция от играча, не защита на поверителни данни.
 
 ---
 
 ## 17. Debug и Game Event Replay
 
-Инструменти, които се строят рано, защото спестяват дни при сложни случаи.
+Запазва се от v0.4:
 
-### 17.1. Command/Event Log
-
-- Ring buffer (напр. последните 1000 записа) в `lib/event-log.ts`.
-- Всеки запис: `seq`, timestamp, `source`, command/fact, преди/след (минимален diff), причина (кое условие е изпълнено), приложени ефекти.
-- В dev mode: панел с филтри по тип, case ID, source.
-- Export като JSON за bug report.
-
-### 17.2. „Защо не се отключи?“
-
-- Inspector за дадена цел/дедукция: показва `requires` и кое условие е изпълнено/не е.
-- Показва последните факти, които са релевантни.
-- Показва дали ефектът вече е приложен (idempotency) и защо е пропуснат.
-
-### 17.3. Replay
-
-- Save + command log + content версия → детерминистично възпроизвеждане.
-- Replay режим в dev: стъпка по стъпка, без анимации.
-- Това е възможно само защото командите са сериализуеми и handler-ите са детерминистични (§6).
+- Ring buffer log (`src/lib/eventLog.ts`) с export като JSON и филтри в dev режим.
+- Детерминистичен replay от save + command log.
+- **Обновен Inspector („Discovery & Gate Inspector“):** показва кои URL-и са въведени (вкл. 404), кои gates са решени и кои ресурси са reveal-нати — **без да записва въведените пароли в лога** и без „защо не се отключи цел“.
 
 ---
 
 ## 18. Responsive, достъпност и производителност
 
-### 18.1. Responsive
-
-- **Телефонът** е с фиксиран aspect ratio и се скалира; на mobile е fullscreen.
-- **Бюрото** е responsive: на десктоп виждаш сцената + телефон; на mobile — сцената, а телефонът се отваря fullscreen.
-- Quick switch бюро ↔ последен app (виж §2).
-- Touch зони ≥ 44×44 px; жестовете имат алтернатива с бутон.
-
-### 18.2. Достъпност
-
-- Keyboard: Tab навигация, Enter/Space, Esc за назад.
-- Focus management при смяна на app/екран; връщане на фокуса при затваряне на modal.
-- `prefers-reduced-motion`; skip на всички cutscene-и.
-- Контраст, font scaling, screen reader labels за phone chrome.
-- Text-heavy игра → ясна типография, четим размер, без дребни hitbox-ове.
-
-### 18.3. Производителност
-
-- WebP/AVIF, responsive размери, lazy loading, preload на следващите scene assets.
-- Cap на DPR за тежки визуализации (по-късно).
-- Пауза на анимации при скрит таб.
-- Бюджет: начален JS ≤ ~250 KB gzip (без lazy apps); всяка нова зависимост се обосновава.
-- Без безкрайни `requestAnimationFrame` цикли; GSAP само при активна сцена.
-
-### 18.4. Офлайн
-
-- IndexedDB + Cache API пазят случаи и медия.
-- **Пълен офлайн** (app shell) изисква **Service Worker**; планира се за M7/PWA.
-- Дотогава: прогресът се пази при затваряне на таба (`pagehide` autosave), но самото приложение може да не зареди без мрежа.
+- Запазват се изискванията от v0.4: mobile fullscreen телефон / desktop рамка, touch зони ≥ 44×44 px, focus management, keyboard navigation, `prefers-reduced-motion`, начален JS бюджет ≤ ~250 KB gzip.
+- **Достъпност на аудиото (ново):** аудио плеърът е изцяло управляем с клавиатура (Space/Enter за play/pause, стрелки за превъртане), има задължителни `.vtt` субтитри и никога не стартира автоматично (autoplay е забранен).
 
 ---
 
-## 19. Вертикален срез (demo)
+## 19. Вертикален срез (demo v2)
 
-**Цел:** да докаже целия pipeline с минимум съдържание.
+**Цел:** доказва целия Discovery pipeline без нито една UI подсказка.
 
 ```text
-Boot → Menu → Hub (демо случай) → Intro (3 стъпки)
-  → Desk (папка + телефон)
-  → Phone → Email от „Агент Маршал“ (инструкции + прикачен документ)
-  → отваряне на документа → прочитане
-  → улика се добавя → цел „Прегледай доклада“ е изпълнена
-  → нотификация „Нова улика“ → Desk / дъска
-  → свързване на 2 улики → дедукция → край на среза
+Boot → Menu → Desk (Папка с начални документи)
+  → Документ 1: споменава инцидента и не-кликаемо име на местен архив/портал
+  → Документ 2 / Имейл: споменава частичен URL и служебен идентификатор
+  → Телефон → Browser (празна адресна лента, без bookmarks): играчът сглобява и въвежда URL
+  → Публична страница: споменава наличен диспечерски аудиозапис
+  → Файл / Имейл с прикачен аудио запис → AudioPlayer: записът споменава „админ панелът е на /admin“
+  → Телефон → Browser: играчът добавя /admin → отваря се LoginGate
+  → Играчът извежда име и парола от 2–3 различни документа и влиза
+  → Скрита страница + скрит документ обръщат версията в първоначалния доклад
+  → Бюро → CaseReport (Заключение по случая) → валидация → Outro сцена
 ```
 
 **Acceptance criteria:**
 
-- Работи на телефон и десктоп.
+- Никъде в UI няма toast, badge, unread точка, „известни адреси“ или списък с цели.
+- Прочитането на документ, имейл, страница или слушането на аудио не отключва нищо.
+- Грешен URL дава неутрален 404; грешна парола дава неутрален отказ.
+- Аудио плеърът поддържа play/pause, scrub и toggle за субтитри.
 - Back бутонът се държи коректно (един history owner).
-- Save/load връща точно състоянието (след M5).
-- Няма hardcode-нат текст на случая в компоненти.
-- `npm run build` минава; `npm test` минава.
-- Command log показва цялата верига `READ_DOCUMENT → DOCUMENT_READ → ADD_EVIDENCE → EVIDENCE_ADDED → COMPLETE_OBJECTIVE → OBJECTIVE_COMPLETED`.
-
-> Срезът е напълно играем след M4 (in-memory). След M5 става и персистентен.
+- `npm run case:validate`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` минават.
 
 ---
 
-## 20. Milestones
+## 20. Milestones (обновени по REWORK)
 
-| # | Milestone | Какво получаваме |
-|---|---|---|
-| **M0** | **Foundation** | Проект, зависимости, конфигурации, основни типове/схеми, command pipeline скелет + тестове. Без UI. |
-| **M1** | **Core UI** | Desk сцена (placeholder), Phone Shell, lock/home, навигация с един history owner, app registry stubs |
-| **M2** | **Content** | Document/Email/WebPage renderers, demo case fixture, Email/Browser/Gallery/Files минимално |
-| **M3** | **Story** | Story Interpreter, presenter, animation controller, intro overlay, objectives, triggers |
-| **M4** | **Investigation** | Evidence, board, connections, deductions, solutions |
-| **M5** | **Persistence** | IndexedDB, save/load, autosave, migrations, replay защита |
-| **M6** | **Case Distribution** | Registry, download, ZIP защити, install/update/uninstall, offline content |
-| **M7** | **Polish** | По-добри анимации, звук, accessibility, PWA/Service Worker, втори случай |
-
-> M6 може да върви паралелно след M2, защото зависи основно от Content схемите. M5 идва след M4, за да знаем какво точно пазим.
+| # | Milestone | Какво получаваме | Статус |
+|---|---|---|---|
+| **M0** | **Foundation** | Проект, зависимости, конфигурации, основни типове/схеми, command pipeline скелет + тестове | Готов |
+| **M1** | **Core UI** | Desk сцена, Phone Shell, lock/home, навигация с един history owner, app registry | Готов |
+| **M2** | **Content** | Document/Email/WebPage renderers, demo fixture, Email/Browser/Gallery/Files/Contacts | Готов |
+| **M3** | **Discovery & Rework** | Премахване на цели/известия/unread/bookmarks/app-locks; `AudioPlayer` + `.vtt`; `Gate` (логин/ПИН); URL discovery & 404; олекотена Scene System (само intro/outro); обновен demo case | Активен (rework) |
+| **M4** | **Resolution & Desk** | `CaseSolution` форма и валидация, outro flow, (опционална) свободна дъска на бюрото | Следва |
+| **M5** | **Persistence** | IndexedDB, save/load, autosave v2, миграции, replay защита | Следва |
+| **M6** | **Case Distribution** | Registry, download, ZIP защити, install/update/uninstall, offline content | Следва |
+| **M7** | **Polish** | По-добри анимации, звук, accessibility, PWA/Service Worker, втори случай | Следва |
 
 ---
 
-## 21. M0 Foundation checklist (задачата за изпълнение)
-
-M0 е **само основата**, не играта.
-
-1. `npm create vite@latest . -- --template react-ts`
-2. Зависимости:
-   - runtime: `react react-dom react-router-dom zustand zod gsap react-markdown remark-gfm remark-directive rehype-sanitize idb fflate clsx`
-   - dev: `eslint prettier vitest @testing-library/react @testing-library/jest-dom jsdom @playwright/test`
-3. `tsconfig` strict + path alias `@/*`.
-4. ESLint + Prettier конфигурация.
-5. Минимален `src/app` (празен shell, error boundary).
-6. `src/domain/game/`:
-   - `types.ts` — `GameCommand`, `GameFact`, `Effect`, `GameState`;
-   - `processor.ts` — минимален dispatch loop;
-   - `store.ts` — Zustand store (setters не се експортват);
-   - unit тестове за `dispatch → state → fact → effect command` верига (с тестово правило);
-   - **terminology guard test** — всеки `Effect` сочи към съществуваща команда; всяка state-changing команда има факт (§6.5).
-7. `src/domain/content/` — Zod схеми за Document/Email/Character/WebPage/CaseManifest + тестове.
-8. `src/lib/` — ids, clock, assert, event log (ring buffer), `versions.ts` с константите от §12.6.
-9. `src/styles/` — tokens + globals.
-10. `npm run dev` показва празен shell; `npm run build`, `npm run lint`, `npm test` минават.
-
-**Не в M0:** phone shell, apps, demo case, renderers, IndexedDB, case loader, анимации, празни папки за бъдещи модули.
-
-**Definition of Done за M0:** проектът се билдва и тества; command pipeline-ът има работещ unit тест; няма UI обещания.
-
----
-
-## 22. Отхвърлени алтернативи
+## 21. Отхвърлени алтернативи
 
 | Алтернатива | Защо не |
 |---|---|
-| Поредица от статични HTML страници | Няма общ state, трудно свързване на улики, всеки случай = нов сайт |
-| Всичко в един iframe „браузър“ | Губим контрол над навигация, нотификации и save; чупливо |
-| Phone-only (без бюро) | По-бедно усещане, няма естествено място за дъска и хартия |
-| Three.js като основа | Тежко за mobile, лош текст, бавна разработка |
-| XState за всичко | Overkill; rules + commands са по-подходящи за разследване |
-| Backend + акаунти | Не е нужно за single-player; добавя разходи и сложност |
-| Динамичен JS в случаите | Сигурност, debugging, версии, непредвидимост |
-| 8 отделни store-а от ден 1 | Cross-store зависимости, дублирани ефекти, труден debug |
-| Story система, която вика GSAP | Смесва логика и презентация; сменяемостта на визията става скъпа |
-| Два history owner-а (React Router + PhoneRouter) | Back бутоните си пречат; непредвидима навигация |
-| `script-src 'unsafe-inline'` за case HTML | Противоречи на „без изпълним код“; разширява атаката |
+| Objectives, checklists и `ObjectiveTracker` | Водят играча и разкриват структурата на разследването |
+| Notifications (`NOTIFY` / toasts / lock badges) | Подсказват накъде да се ходи и прекъсват собственото темпо |
+| Read state като условие за прогрес | Играчът може да отвори всичко механично, без да мисли |
+| Списък с „известни адреси“ в браузъра | Унищожава откриването на скрити URL-и и под-пътища |
+| Заключени базови приложения на телефона | Изкуствен гейтинг, нелогичен спрямо концепцията за реален телефон |
+| Автоматично решаване на дедукции на дъската | Отнема момента на осъзнаване от играча |
+| Поредица от статични HTML страници / `iframe` | Губи контрол над state, навигация, сигурност и save |
+| Два history owner-а (React Router + PhoneRouter) | Back бутоните си пречат |
+| Динамичен JS в случаите / опит паролите да са „криптографска защита“ | Сигурност, debugging; паролите са част от пъзела |
 
 ---
 
-## 23. Решения и отворени въпроси
+## 22. Решения и отворени въпроси
 
-| # | Въпрос | Моята препоръка | Статус |
+Всички отворени въпроси от `REWORK.md` са адресирани архитектурно:
+
+| # | Въпрос | Архитектурно решение | Статус |
 |---|---|---|---|
-| 1 | Бюро + телефон vs phone-only | **Хибрид, минимално бюро** | **Прието** |
-| 2 | Отделно GitHub repo за случаи | **Да, `cases` repo + jsDelivr; може да започне в същото repo и да се отдели в M6** | Прието принципно |
-| 3 | Доверие към свалено съдържание | **Само декларативно, без JS** | **Прието** |
-| 4 | Формат на документите | **Markdown + директиви** | **Прието** |
-| 5 | Стилове | **CSS Modules + tokens** | **Прието** |
-| 6 | Save модел | **Autosave, 1 слот/случай; ръчни слотове по-късно** | **Прието** |
-| 7 | Език | **Български за UI, случаи и съдържание** | **Прието** |
-| 8 | Ориентация | **Портрет като начална хипотеза; финалното решение — след тест на телефон и десктоп** | Отложено |
-| 9 | Подписване на case пакети | **По-късно, преди публично разпространение (M6+)** | **Прието** |
-| 10 | Типизирани връзки (relationId) | **Схемата ги позволява; MVP без типове** | **Прието** |
+| 1 | Бюро + телефон vs phone-only | **Хибрид, минимално бюро** (без списък с цели) | **Прието** |
+| 2 | Как играчът разбира, че е стигнал до края на случая? | **Диегетична форма „Заключение по случая“ (`CaseSolution`)** с неутрален отказ при грешка и outro при успех | **Прието (v2.0)** |
+| 3 | Остават ли целите като вътрешна логика без UI? | **Не.** Прогресът е само решени `gates`, `revealed` ресурси и `CaseSolution` | **Прието (v2.0)** |
+| 4 | Колко слоя скрити връзки и документи за MVP? | **2–3 слоя дълбочина, 8–12 артефакта** с графова reachability проверка | **Прието (v2.0)** |
+| 5 | Формат на аудиото и отбелязване на изслушано? | **MP3/OGG + задължителен WebVTT**; без UI маркер „изслушано“ и без отключване по слушане | **Прието (v2.0)** |
+| 6 | Логин екраните страници ли са или отделен механизъм? | **Отделен `Gate` механизъм** (`credentials` / `passcode`), прикрепен към `WebPage` или `Document`, валидиран в `CommandProcessor` | **Прието (v2.0)** |
+| 7 | Отделно GitHub repo за случаи | `cases` repo + jsDelivr с пиннат commit в M6 | Прието принципно |
+| 8 | Език и стилове | Български за UI и съдържание; CSS Modules + tokens; без HTML/JS в пакети | **Прието** |
+| 9 | Ориентация | Портрет за телефон като начална хипотеза; финално след тест | Отложено |
 
 ---
 
-## 24. Промени в документа
+## 23. Промени в документа
 
 | Версия | Дата | Промяна |
 |---|---|---|
 | 0.1 | 2026-12-05 | Първа чернова: стек, слоеве, Desk+Phone, engine-и, case loader, MVP |
-| 0.2 | 2026-12-06 | Ревизия по експертно ревю: 5 модула вместо много engine-и; 4 store-а; Zustand като единствен source of truth + команден pipeline; Event Bus само за факти; Evidence/Connection/Deduction разделение; Story Interpreter отделен от presentation/GSAP; подсилен Save с версии, idempotency и replay защита; ясен history owner; `rehype-sanitize`; без JS в HTML; ZIP защити; единствен източник на cases + генериран demo пакет; M0 → Foundation и нови milestones; debug/replay; authoring и a11y/perf изисквания |
-| 0.3 | 2026-12-06 | Затворени решения: български език за UI, случаи и съдържание; ориентацията се решава след тест; подписване и типизирани връзки приети |
-| 0.4 | 2026-12-06 | Единна командна терминология (команда/факт/ефект) с guard test; пълен версионен договор и правила за съвместимост между registry, manifest, content, engine и save. M0 уточнения: `ADD_EVIDENCE.origin` (без колизия с command `source`); `mailbox.receivedThreads` за получени имейли |
+| 0.2 | 2026-12-06 | Ревизия по експертно ревю: 5 модула, 4 store-а, Zustand command pipeline, Event Bus само за факти, отделен Animation Controller, подсилен Save, сигурност на ZIP/HTML |
+| 0.3 | 2026-12-06 | Български език за UI/съдържание; решения за подписване и типизирани връзки |
+| 0.4 | 2026-12-06 | Единна командна терминология с guard test; пълен 7-версионен договор |
+| 2.0 | 2026-12-07 | Пълно интегриране на `REWORK.md`: преход към Discovery-First модел; премахване на цели, известия, unread маркери, bookmarks и reading-triggered прогрес; добавени `AudioClip` + WebVTT, `Gate` (логин/ПИН), `CaseSolution`, скрити пътища (`placement: 'hidden'`), обновени Command/Fact/Effect речник, SaveGame v2, `case:validate` правила, вертикален срез и M3–M4 milestones |

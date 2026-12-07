@@ -25,6 +25,8 @@ for (const entry of [
   'web',
   'characters',
   'media',
+  'audio',
+  'gates',
   'story',
   'investigation',
 ]) {

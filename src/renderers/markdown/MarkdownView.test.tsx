@@ -1,12 +1,25 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CaseContent } from '@/domain/content/loader'
+import type { AudioClip } from '@/domain/content/schemas'
 import { CaseContentContext } from '@/domain/content/useCaseContent'
+import { useGameStore } from '@/domain/game/store'
 import { MarkdownView } from './MarkdownView'
 
+const audioClip: AudioClip = {
+  id: 'audio-dispatch',
+  title: 'Запис от диспечера',
+  src: 'media/dispatch.ogg',
+  captionsSrc: 'media/dispatch.vtt',
+}
+
 const content = {
+  audio: [audioClip],
+  audioById: new Map([[audioClip.id, audioClip]]),
+  gates: [],
+  gatesById: new Map(),
   assetUrl: (path: string) => path,
-} as CaseContent
+} as unknown as CaseContent
 
 const body = `## Събития по канала
 
@@ -23,20 +36,45 @@ const body = `## Събития по канала
 :::
 `
 
+function renderMarkdown(source: string) {
+  return render(
+    <CaseContentContext.Provider value={content}>
+      <MarkdownView>{source}</MarkdownView>
+    </CaseContentContext.Provider>,
+  )
+}
+
 describe('MarkdownView', () => {
   it('keeps colons in text and does not nest block elements inside paragraphs', () => {
+    useGameStore.getState().reset('demo')
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
-    const { container } = render(
-      <CaseContentContext.Provider value={content}>
-        <MarkdownView>{body}</MarkdownView>
-      </CaseContentContext.Provider>,
-    )
+    const { container } = renderMarkdown(body)
 
     const aside = container.querySelector('aside')
     expect(aside?.textContent).toContain('20:54')
     expect(aside?.textContent).toContain('21:01')
     expect(container.querySelector('p div')).toBeNull()
     expect(errorSpy).not.toHaveBeenCalled()
+  })
+
+  it('renders an audio directive as the minimal audio player', () => {
+    useGameStore.getState().reset('demo')
+    const { container } = renderMarkdown(':::audio{id="audio-dispatch" caption="Канал 2"}\n:::')
+
+    expect(container.querySelector('audio')?.getAttribute('src')).toBe('media/dispatch.ogg')
+    expect(container.textContent).toContain('Канал 2')
+    expect(container.textContent).toContain('Субтитри')
+  })
+
+  it('redacts content until its condition is satisfied', () => {
+    useGameStore.getState().reset('demo')
+    const first = renderMarkdown(':::redact{until="flag:case-opened"}\nСкрито.\n:::')
+    expect(first.container.querySelector('[aria-label="Скрито до отключване"]')).not.toBeNull()
+    first.unmount()
+
+    useGameStore.getState().dispatch({ type: 'SET_FLAG', flag: 'case-opened', value: true })
+    const second = renderMarkdown(':::redact{until="flag:case-opened"}\nСкрито.\n:::')
+    expect(second.container.querySelector('[aria-label="Скрито до отключване"]')).toBeNull()
   })
 })

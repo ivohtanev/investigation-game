@@ -1,0 +1,14 @@
+{
+  "id": "gate-records-admin",
+  "kind": "credentials",
+  "username": "wade",
+  "secret": "2054-4b",
+  "caseSensitive": false,
+  "title": "Служебен достъп — Окръжни архиви",
+  "prompt": "Въведете служебното потребителско име и кода за достъп до вътрешния архив.",
+  "failureMessage": "Невалидно потребителско име или код за достъп.",
+  "onSuccess": [
+    { "type": "revealDocument", "documentId": "doc-dispatch-hidden" },
+    { "type": "setFlag", "flag": "admin-accessed", "value": true }
+  ]
+}

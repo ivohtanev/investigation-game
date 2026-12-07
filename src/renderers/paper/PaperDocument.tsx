@@ -2,7 +2,10 @@ import { clsx } from 'clsx'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { DOCUMENT_TYPE_LABELS } from '@/domain/content/labels'
 import type { Document } from '@/domain/content/schemas'
+import { useGameStore } from '@/domain/game/store'
 import { formatDate } from '@/lib/format'
+import { AudioPlayer } from '@/renderers/audio/AudioPlayer'
+import { GateForm } from '@/renderers/gate/GateForm'
 import { MarkdownView } from '@/renderers/markdown/MarkdownView'
 import styles from './PaperDocument.module.css'
 
@@ -23,7 +26,10 @@ export function PaperDocument({
   onOpenUrl,
   onOpenAttachment,
 }: PaperDocumentProps) {
-  const { charactersById, documentsById, assetUrl } = useCaseContent()
+  const { charactersById, documentsById, gatesById, assetUrl } = useCaseContent()
+  const solvedGates = useGameStore((state) => state.game.gates.solved)
+  const gate = document.gateId ? gatesById?.get(document.gateId) : undefined
+  const locked = Boolean(gate && !solvedGates.includes(gate.id))
   const author = document.authorId ? charactersById.get(document.authorId) : undefined
   const attachments = (document.attachments ?? [])
     .map((id) => documentsById.get(id))
@@ -41,41 +47,49 @@ export function PaperDocument({
         </p>
       </header>
 
-      {document.coverAsset && (
-        <figure className={styles.cover}>
-          <img
-            src={assetUrl(document.coverAsset.path)}
-            alt={document.coverAsset.alt ?? document.title}
-            width={document.coverAsset.width}
-            height={document.coverAsset.height}
-            loading="lazy"
-          />
-        </figure>
-      )}
+      {locked && gate ? (
+        <GateForm gate={gate} />
+      ) : (
+        <>
+          {document.coverAsset && (
+            <figure className={styles.cover}>
+              <img
+                src={assetUrl(document.coverAsset.path)}
+                alt={document.coverAsset.alt ?? document.title}
+                width={document.coverAsset.width}
+                height={document.coverAsset.height}
+                loading="lazy"
+              />
+            </figure>
+          )}
 
-      <MarkdownView onOpenUrl={onOpenUrl}>{document.body}</MarkdownView>
+          {document.audioId && <AudioPlayer clipId={document.audioId} />}
 
-      {attachments.length > 0 && (
-        <footer className={styles.attachments}>
-          <p className={styles.attachmentsTitle}>Приложения</p>
-          <ul>
-            {attachments.map((attachment) => (
-              <li key={attachment.id}>
-                {onOpenAttachment ? (
-                  <button
-                    type="button"
-                    className={styles.attachmentButton}
-                    onClick={() => onOpenAttachment(attachment.id)}
-                  >
-                    {attachment.title}
-                  </button>
-                ) : (
-                  attachment.title
-                )}
-              </li>
-            ))}
-          </ul>
-        </footer>
+          <MarkdownView onOpenUrl={onOpenUrl}>{document.body}</MarkdownView>
+
+          {attachments.length > 0 && (
+            <footer className={styles.attachments}>
+              <p className={styles.attachmentsTitle}>Приложения</p>
+              <ul>
+                {attachments.map((attachment) => (
+                  <li key={attachment.id}>
+                    {onOpenAttachment ? (
+                      <button
+                        type="button"
+                        className={styles.attachmentButton}
+                        onClick={() => onOpenAttachment(attachment.id)}
+                      >
+                        {attachment.title}
+                      </button>
+                    ) : (
+                      attachment.title
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </footer>
+          )}
+        </>
       )}
     </article>
   )
