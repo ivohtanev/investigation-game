@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   audioClipSchema,
   caseManifestSchema,
+  caseSolutionSchema,
   characterSchema,
   conditionSchema,
   documentSchema,
@@ -206,6 +207,63 @@ describe('WebPage', () => {
       body: 'Текст.',
     })
     expect(parsed.gateId).toBe('gate-admin')
+  })
+})
+
+describe('CaseSolution', () => {
+  it('приема валидно заключение с различни типове въпроси', () => {
+    const parsed = caseSolutionSchema.parse({
+      id: 'solution-demo',
+      title: 'Заключение',
+      questions: [
+        { id: 'q-character', prompt: 'Кой?', kind: 'character', correct: 'char-a' },
+        { id: 'q-text', prompt: 'Какво?', kind: 'text', correct: 'Отворена врата' },
+        {
+          id: 'q-choice',
+          prompt: 'Кое?',
+          kind: 'choice',
+          options: ['А', 'Б'],
+          correct: 'Б',
+        },
+      ],
+      outroSceneId: 'outro',
+    })
+
+    expect(parsed.questions).toHaveLength(3)
+    expect(parsed.wrongAnswerPolicy).toBe('neutral')
+  })
+
+  it('изисква опции и верен отговор за choice', () => {
+    const missingOptions = caseSolutionSchema.safeParse({
+      id: 'solution-demo',
+      title: 'Заключение',
+      questions: [{ id: 'q-choice', prompt: 'Кое?', kind: 'choice', correct: 'Б' }],
+    })
+    expect(missingOptions.success).toBe(false)
+
+    const wrongOption = caseSolutionSchema.safeParse({
+      id: 'solution-demo',
+      title: 'Заключение',
+      questions: [
+        {
+          id: 'q-choice',
+          prompt: 'Кое?',
+          kind: 'choice',
+          options: ['А', 'Б'],
+          correct: 'В',
+        },
+      ],
+    })
+    expect(wrongOption.success).toBe(false)
+  })
+
+  it('отхвърля празен списък с въпроси', () => {
+    const result = caseSolutionSchema.safeParse({
+      id: 'solution-demo',
+      title: 'Заключение',
+      questions: [],
+    })
+    expect(result.success).toBe(false)
   })
 })
 

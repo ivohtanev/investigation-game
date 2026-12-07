@@ -11,6 +11,8 @@
   "locales": ["bg"],
   "entry": {
     "deskId": "desk",
-    "introSceneId": "intro"
-  }
+    "introSceneId": "intro",
+    "outroSceneId": "outro"
+  },
+  "solutionId": "solution-perfect-neighbor"
 }

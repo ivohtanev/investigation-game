@@ -1,11 +1,13 @@
 import {
   audioClipSchema,
+  caseSolutionSchema,
   characterSchema,
   documentSchema,
   emailThreadSchema,
   gateSchema,
   webPageSchema,
   type AudioClip,
+  type CaseSolution,
   type Character,
   type Document,
   type EmailThread,
@@ -77,4 +79,10 @@ export function parseGateData(id: string, data: unknown): Gate {
   const record = assertJsonObject(data, `Gate ${id}`)
   assertMatchingId(typeof record.id === 'string' ? record.id : undefined, id, `Gate ${id}`)
   return gateSchema.parse({ ...record, id })
+}
+
+export function parseSolutionData(id: string, data: unknown): CaseSolution {
+  const record = assertJsonObject(data, `Solution ${id}`)
+  assertMatchingId(typeof record.id === 'string' ? record.id : undefined, id, `Solution ${id}`)
+  return caseSolutionSchema.parse({ ...record, id })
 }

@@ -36,6 +36,33 @@
         },
         { "type": "setFlag", "flag": "case-opened", "value": true }
       ]
+    },
+    {
+      "id": "outro",
+      "kind": "outro",
+      "background": {
+        "path": "media/intro-desk.svg",
+        "alt": "Бюро на специален агент"
+      },
+      "steps": [
+        {
+          "type": "say",
+          "speakerId": "agent-marshal",
+          "style": "speech",
+          "text": "Вътрешният запис променя картината. Вратата е била отворена преди изстрелите, а показанията твърдят обратното."
+        },
+        {
+          "type": "say",
+          "style": "narration",
+          "text": "Делото се връща към разследване. Съседката остава единственият човек, чиято версия не издържа срещу собствения си запис."
+        },
+        {
+          "type": "say",
+          "speakerId": "agent-marshal",
+          "style": "speech",
+          "text": "Добра работа. Приключваме тук — засега."
+        }
+      ]
     }
   ],
   "triggers": []

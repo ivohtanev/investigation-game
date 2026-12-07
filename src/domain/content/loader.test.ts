@@ -13,6 +13,7 @@ const manifest = {
   defaultLocale: 'bg',
   locales: ['bg'],
   entry: { introSceneId: 'intro', deskId: 'desk' },
+  solutionId: 'solution-demo',
 }
 
 const index = {
@@ -40,6 +41,10 @@ const files: Record<string, string> = {
     '# Бележка',
     '',
     'Текст.',
+    '',
+    ':::evidence{id="ev-note" title="Бележка от мястото"}',
+    'Описание на уликата.',
+    ':::',
   ].join('\n'),
   '/cases/demo/emails/thread-a.md': [
     '---',
@@ -84,6 +89,19 @@ const files: Record<string, string> = {
     id: 'gate-admin',
     kind: 'passcode',
     secret: '1947',
+  }),
+  '/cases/demo/solution/solution-demo.json': JSON.stringify({
+    id: 'solution-demo',
+    title: 'Заключение',
+    questions: [
+      {
+        id: 'q-note',
+        prompt: 'Кой документ?',
+        kind: 'document',
+        correct: 'doc-a',
+      },
+    ],
+    outroSceneId: 'intro',
   }),
   '/cases/demo/story/story.json': JSON.stringify({
     scenes: [
@@ -134,6 +152,10 @@ describe('loadCaseContent', () => {
     expect(content.charactersById.get('char-a')?.name).toBe('Герой')
     expect(content.audioById.get('audio-call')?.captionsSrc).toBe('media/call.vtt')
     expect(content.gatesById.get('gate-admin')?.secret).toBe('1947')
+    expect(content.evidenceById.get('ev-note')?.title).toBe('Бележка от мястото')
+    expect(content.evidence[0]?.sourceRefs).toEqual([{ type: 'document', id: 'doc-a' }])
+    expect(content.solution?.id).toBe('solution-demo')
+    expect(content.solution?.questions[0]?.correct).toBe('doc-a')
     expect(content.story?.scenes).toHaveLength(1)
     expect(content.scenesById.get('intro')?.steps[0]).toEqual({ type: 'say', text: 'Начало.' })
     expect(content.assetUrl('media/photo.svg')).toBe('/cases/demo/media/photo.svg')

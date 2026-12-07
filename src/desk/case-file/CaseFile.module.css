@@ -41,6 +41,13 @@
   font-size: clamp(1.1rem, 2.6vw, 1.5rem);
 }
 
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
 .close {
   flex: none;
   padding: 0.4rem 0.8rem;
@@ -96,6 +103,12 @@
 }
 
 .paperWrap {
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.solutionWrap {
   min-height: 0;
   overflow-y: auto;
   padding-right: 0.25rem;

@@ -1,7 +1,8 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { CaseContent } from '@/domain/content/loader'
 import type { AudioClip } from '@/domain/content/schemas'
+import type { Evidence } from '@/domain/investigation/evidence'
 import { CaseContentContext } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
 import { MarkdownView } from './MarkdownView'
@@ -13,11 +14,21 @@ const audioClip: AudioClip = {
   captionsSrc: 'media/dispatch.vtt',
 }
 
+const evidence: Evidence = {
+  id: 'ev-note',
+  title: 'Бележка',
+  summary: 'Описание.',
+  kind: 'physical',
+  sourceRefs: [{ type: 'document', id: 'doc-a' }],
+}
+
 const content = {
   audio: [audioClip],
   audioById: new Map([[audioClip.id, audioClip]]),
   gates: [],
   gatesById: new Map(),
+  evidence: [evidence],
+  evidenceById: new Map([[evidence.id, evidence]]),
   assetUrl: (path: string) => path,
 } as unknown as CaseContent
 
@@ -65,6 +76,17 @@ describe('MarkdownView', () => {
     expect(container.querySelector('audio')?.getAttribute('src')).toBe('media/dispatch.ogg')
     expect(container.textContent).toContain('Канал 2')
     expect(container.textContent).toContain('Субтитри')
+  })
+
+  it('adds authored evidence to the board only after an explicit action', async () => {
+    useGameStore.getState().reset('demo')
+    renderMarkdown(':::evidence{id="ev-note" title="Бележка"}\nОписание.\n:::')
+
+    expect(useGameStore.getState().game.investigation.evidenceIds).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Добави към дъската' }))
+
+    expect(await screen.findByText('Добавено на дъската')).toBeInTheDocument()
+    expect(useGameStore.getState().game.investigation.evidenceIds).toEqual(['ev-note'])
   })
 
   it('redacts content until its condition is satisfied', () => {

@@ -3,14 +3,15 @@ import styles from './DeskScene.module.css'
 type DeskSceneProps = {
   onOpenPhone: () => void
   onOpenCaseFile: () => void
+  onOpenBoard: () => void
 }
 
 /**
- * Minimal physical desk for M1. The phone and the case folder are interactive;
- * the evidence board and photo hotspots arrive in later milestones. There is
+ * Physical desk. The phone, the case folder and the evidence board are
+ * interactive; the photo hotspot arrives in a later milestone. There is
  * deliberately no objective notebook (REWORK, ARCHITECTURE §8).
  */
-export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
+export function DeskScene({ onOpenPhone, onOpenCaseFile, onOpenBoard }: DeskSceneProps) {
   return (
     <section className={styles.stage} aria-label="Бюро">
       <div className={styles.wall} aria-hidden="true" />
@@ -43,8 +44,7 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
       <button
         type="button"
         className={`${styles.object} ${styles.boardHotspot}`}
-        disabled
-        title="Дъската с улики идва в следващ етап"
+        onClick={onOpenBoard}
       >
         <span className={styles.objectLabel}>Дъска</span>
       </button>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { EvidenceBoard } from '@/desk/board/EvidenceBoard'
 import { CaseFile } from '@/desk/case-file/CaseFile'
 import { DeskScene } from '@/desk/scene/DeskScene'
 import type { PhoneRouteState } from '@/phone/navigation/usePhoneNavigation'
@@ -10,6 +11,7 @@ export function DeskScreen() {
   const { caseId } = useParams()
   const navigate = useNavigate()
   const [caseFileOpen, setCaseFileOpen] = useState(false)
+  const [boardOpen, setBoardOpen] = useState(false)
 
   if (!caseId) {
     return null
@@ -37,10 +39,12 @@ export function DeskScreen() {
             })
           }
           onOpenCaseFile={() => setCaseFileOpen(true)}
+          onOpenBoard={() => setBoardOpen(true)}
         />
       </div>
 
       {caseFileOpen && <CaseFile onClose={() => setCaseFileOpen(false)} />}
+      {boardOpen && <EvidenceBoard onClose={() => setBoardOpen(false)} />}
     </main>
   )
 }

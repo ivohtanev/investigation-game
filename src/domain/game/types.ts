@@ -35,6 +35,13 @@ export type GateAttempt = {
   ok: boolean
 }
 
+export type SolutionAttempt = {
+  solutionId: string
+  answers: Record<string, string>
+  seq: number
+  accepted: boolean
+}
+
 /**
  * Payload-ът на командата. `source` се добавя отделно, за да не се повтаря във всеки вариант.
  */
@@ -48,6 +55,7 @@ export type GameCommandPayload =
   | { type: 'RECORD_APP_OPEN'; appId: string }
   // player intents (активни проверки и свободна дъска)
   | { type: 'SUBMIT_GATE'; gateId: string; username?: string; secret: string }
+  | { type: 'SUBMIT_SOLUTION'; solutionId: string; answers: Record<string, string> }
   | { type: 'PIN_EVIDENCE'; evidenceId: string; x: number; y: number }
   | { type: 'CONNECT_EVIDENCE'; from: string; to: string; relationId?: string }
   | { type: 'REMOVE_CONNECTION'; connectionId: string }
@@ -74,6 +82,8 @@ export type GameFact =
   | { type: 'APP_OPENED'; appId: string }
   | { type: 'GATE_SOLVED'; gateId: string }
   | { type: 'GATE_REJECTED'; gateId: string }
+  | { type: 'SOLUTION_ACCEPTED'; solutionId: string }
+  | { type: 'SOLUTION_REJECTED'; solutionId: string }
   | { type: 'EVIDENCE_ADDED'; evidenceId: string }
   | { type: 'EVIDENCE_PINNED'; evidenceId: string }
   | { type: 'CONNECTION_ADDED'; connectionId: string; from: string; to: string }
@@ -130,6 +140,10 @@ export type GameState = {
     attempts: GateAttempt[]
   }
 
+  solution: {
+    attempts: SolutionAttempt[]
+  }
+
   revealed: {
     documents: string[]
     threads: string[]
@@ -169,6 +183,9 @@ export function createInitialGameState(caseId: string | null = null): GameState 
     },
     gates: {
       solved: [],
+      attempts: [],
+    },
+    solution: {
       attempts: [],
     },
     revealed: {

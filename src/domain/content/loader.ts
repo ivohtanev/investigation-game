@@ -3,6 +3,7 @@ import { findWebPageInList, normalizeWebUrl } from '@/domain/discovery/url'
 import type {
   AudioClip,
   CaseManifest,
+  CaseSolution,
   Character,
   Document,
   EmailThread,
@@ -16,8 +17,10 @@ import {
   parseDocumentSource,
   parseEmailThreadSource,
   parseGateData,
+  parseSolutionData,
   parseWebPageSource,
 } from './parse'
+import { collectEvidence, type Evidence } from '@/domain/investigation/evidence'
 import { storyBundleSchema, type Scene, type StoryBundle } from './storySchemas'
 
 /**
@@ -52,6 +55,8 @@ export type CaseContent = {
   characters: readonly Character[]
   audio: readonly AudioClip[]
   gates: readonly Gate[]
+  evidence: readonly Evidence[]
+  solution?: CaseSolution
   story?: StoryBundle
   documentsById: ReadonlyMap<string, Document>
   emailsById: ReadonlyMap<string, EmailThread>
@@ -59,6 +64,7 @@ export type CaseContent = {
   charactersById: ReadonlyMap<string, Character>
   audioById: ReadonlyMap<string, AudioClip>
   gatesById: ReadonlyMap<string, Gate>
+  evidenceById: ReadonlyMap<string, Evidence>
   scenesById: ReadonlyMap<string, Scene>
   assetUrl: (path: string) => string
 }
@@ -153,9 +159,23 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
   ])
 
   const manifest = caseManifestSchema.parse(manifestData)
+  const solution = manifest.solutionId
+    ? parseSolutionData(
+        manifest.solutionId,
+        await fetchJson(`${baseUrl}/solution/${manifest.solutionId}.json`),
+      )
+    : undefined
   const story = index.story
     ? storyBundleSchema.parse(await fetchJson(`${baseUrl}/story/story.json`))
     : undefined
+  const evidence = collectEvidence([
+    ...documents.map((document) => ({
+      type: 'document' as const,
+      id: document.id,
+      body: document.body,
+    })),
+    ...pages.map((page) => ({ type: 'page' as const, id: page.id, body: page.body })),
+  ])
 
   return {
     caseId,
@@ -167,6 +187,8 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
     characters,
     audio,
     gates,
+    evidence,
+    solution,
     story,
     documentsById: new Map(documents.map((document) => [document.id, document])),
     emailsById: new Map(emails.map((thread) => [thread.id, thread])),
@@ -174,6 +196,7 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
     charactersById: new Map(characters.map((character) => [character.id, character])),
     audioById: new Map(audio.map((clip) => [clip.id, clip])),
     gatesById: new Map(gates.map((gate) => [gate.id, gate])),
+    evidenceById: new Map(evidence.map((item) => [item.id, item])),
     scenesById: new Map((story?.scenes ?? []).map((scene) => [scene.id, scene])),
     assetUrl: (path: string) => resolveAssetUrl(baseUrl, path),
   }

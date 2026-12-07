@@ -16,6 +16,7 @@ if (result.issues.length > 0) {
     `✓ ${caseId}: ${result.documents.length} documents, ${result.emails.length} threads, ` +
       `${result.pages.length} pages, ${result.characters.length} characters, ` +
       `${result.audio.length} audio, ${result.gates.length} gates, ` +
+      `${result.evidence.length} evidence, ${result.solution ? 1 : 0} solutions, ` +
       `${result.story?.scenes.length ?? 0} scenes, ${result.story?.triggers.length ?? 0} triggers`,
   )
 }

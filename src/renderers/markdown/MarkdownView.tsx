@@ -107,7 +107,9 @@ const sanitizeSchema = {
       ...(defaultSchema.attributes?.aside ?? []),
       'className',
       'data-directive',
+      'data-id',
       'data-title',
+      'data-kind',
     ],
     figure: [
       ...(defaultSchema.attributes?.figure ?? []),
@@ -161,11 +163,32 @@ function MarkdownImage({ src, alt, node: _node, ...props }: ImageProps) {
 
 function MarkdownEvidence({ children, className, node: _node, ...props }: AsideProps) {
   const title = dataAttribute(props, 'title')
+  const evidenceId = dataAttribute(props, 'id')
+  const { evidenceById } = useCaseContent()
+  const evidenceIds = useGameStore((state) => state.game.investigation.evidenceIds)
+  const dispatch = useGameStore((state) => state.dispatch)
+  const catalogued = evidenceId ? evidenceById?.has(evidenceId) : false
+  const onBoard = evidenceId ? evidenceIds.includes(evidenceId) : false
 
   return (
     <aside className={clsx(styles.evidence, className)} {...props}>
       {title && <p className={styles.directiveTitle}>{title}</p>}
       {children}
+      {evidenceId && catalogued && (
+        <div className={styles.evidenceAction}>
+          {onBoard ? (
+            <p className={styles.evidenceStatus}>Добавено на дъската</p>
+          ) : (
+            <button
+              type="button"
+              className={styles.evidenceButton}
+              onClick={() => dispatch({ type: 'ADD_EVIDENCE', evidenceId, source: 'player' })}
+            >
+              Добави към дъската
+            </button>
+          )}
+        </div>
+      )}
     </aside>
   )
 }

@@ -6,12 +6,14 @@ import {
   parseDocumentSource,
   parseEmailThreadSource,
   parseGateData,
+  parseSolutionData,
   parseWebPageSource,
 } from '../src/domain/content/parse.ts'
 import {
   caseManifestSchema,
   type AudioClip,
   type CaseManifest,
+  type CaseSolution,
   type Character,
   type Document,
   type EmailThread,
@@ -22,6 +24,7 @@ import {
 import { storyBundleSchema, type StoryBundle } from '../src/domain/content/storySchemas.ts'
 import { FACT_TYPES } from '../src/domain/game/terminology.ts'
 import { INERT_READING_FACTS } from '../src/domain/game/types.ts'
+import { collectEvidence, type Evidence } from '../src/domain/investigation/evidence.ts'
 
 export type CaseIndex = {
   caseId: string
@@ -45,6 +48,8 @@ export type CaseValidation = {
   characters: Character[]
   audio: AudioClip[]
   gates: Gate[]
+  evidence: Evidence[]
+  solution?: CaseSolution
   story?: StoryBundle
   index: CaseIndex
   issues: string[]
@@ -196,6 +201,15 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     }
   }
 
+  const evidence = collectEvidence([
+    ...documents.map((document) => ({
+      type: 'document' as const,
+      id: document.id,
+      body: document.body,
+    })),
+    ...pages.map((page) => ({ type: 'page' as const, id: page.id, body: page.body })),
+  ])
+
   let story: StoryBundle | undefined
   const storyFile = 'story/story.json'
   try {
@@ -239,7 +253,33 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   const pageIdSet = new Set(pages.map((page) => page.id))
   const audioIdSet = new Set(audio.map((clip) => clip.id))
   const gateIdSet = new Set(gates.map((gate) => gate.id))
+  const evidenceIdSet = new Set(evidence.map((item) => item.id))
   const sceneIdSet = new Set(story?.scenes.map((scene) => scene.id) ?? [])
+
+  let solution: CaseSolution | undefined
+  if (manifest?.solutionId) {
+    const file = `solution/${manifest.solutionId}.json`
+    try {
+      solution = parseSolutionData(manifest.solutionId, await readJson(path.join(caseDir, file)))
+    } catch (error) {
+      issues.push(`${file}: ${errorMessage(error)}`)
+    }
+  }
+
+  if (solution) {
+    const file = `solution/${solution.id}.json`
+    for (const question of solution.questions) {
+      if (question.kind === 'character' && !characterIdSet.has(question.correct)) {
+        issues.push(`${file}: ${question.id} references missing character "${question.correct}"`)
+      }
+      if (question.kind === 'document' && !documentIdSet.has(question.correct)) {
+        issues.push(`${file}: ${question.id} references missing document "${question.correct}"`)
+      }
+    }
+    if (solution.outroSceneId && !sceneIdSet.has(solution.outroSceneId)) {
+      issues.push(`${file}: unknown outroSceneId "${solution.outroSceneId}"`)
+    }
+  }
 
   const revealedDocuments = new Set<string>()
   const revealedThreads = new Set<string>()
@@ -347,6 +387,11 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
           revealedThreads.add(effect.threadId)
         }
         break
+      case 'addEvidence':
+        if (!evidenceIdSet.has(effect.evidenceId)) {
+          issues.push(`${file}: unknown evidence "${effect.evidenceId}"`)
+        }
+        break
       default:
         break
     }
@@ -419,6 +464,14 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
   if (manifest?.entry.outroSceneId && !sceneIdSet.has(manifest.entry.outroSceneId)) {
     issues.push(`story/story.json: entry outroSceneId "${manifest.entry.outroSceneId}" is missing`)
   }
+  if (manifest && !manifest.solutionId) {
+    const solutionFiles = await listIds(caseDir, 'solution', '.json')
+    if (solutionFiles.length > 0) {
+      issues.push(
+        `case.json: solution files exist (${solutionFiles.join(', ')}) but solutionId is missing`,
+      )
+    }
+  }
 
   const index: CaseIndex = {
     caseId,
@@ -442,6 +495,8 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     characters,
     audio,
     gates,
+    evidence,
+    solution,
     story,
     index,
     issues,

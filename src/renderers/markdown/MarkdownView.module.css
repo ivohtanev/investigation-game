@@ -150,6 +150,29 @@
   background: rgba(214, 167, 86, 0.1);
 }
 
+.evidenceAction {
+  margin-top: 0.15em;
+}
+
+.evidenceButton {
+  padding: 0.3em 0.6em;
+  border: 1px solid rgba(160, 112, 44, 0.55);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.evidenceButton:hover {
+  border-color: rgba(214, 167, 86, 0.9);
+}
+
+.evidenceStatus {
+  font-size: 0.82em;
+  opacity: 0.68;
+}
+
 .figure {
   display: grid;
   gap: 0.4em;

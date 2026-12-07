@@ -146,6 +146,7 @@ const content: CaseContent = {
   characters: [character],
   audio: [],
   gates: [gate],
+  evidence: [],
   documentsById: new Map(documents.map((document) => [document.id, document])),
   emailsById: new Map([
     [thread.id, thread],
@@ -158,6 +159,7 @@ const content: CaseContent = {
   charactersById: new Map([[character.id, character]]),
   audioById: new Map(),
   gatesById: new Map([[gate.id, gate]]),
+  evidenceById: new Map(),
   scenesById: new Map(),
   assetUrl: (path: string) => `/cases/demo/${path}`,
 }

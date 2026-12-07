@@ -57,6 +57,7 @@ const content: CaseContent = {
   characters: [],
   audio: [],
   gates: [gate],
+  evidence: [],
   story,
   documentsById: new Map(),
   emailsById: new Map(),
@@ -64,6 +65,7 @@ const content: CaseContent = {
   charactersById: new Map(),
   audioById: new Map(),
   gatesById: new Map([[gate.id, gate]]),
+  evidenceById: new Map(),
   scenesById: new Map(story.scenes.map((scene) => [scene.id, scene])),
   assetUrl: (path: string) => path,
 }

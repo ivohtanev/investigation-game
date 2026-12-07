@@ -11,6 +11,7 @@ import {
   type GameFact,
   type GameState,
   type GateAttempt,
+  type SolutionAttempt,
 } from './types'
 
 /**
@@ -31,6 +32,16 @@ export type GateValidator = (
   username: string | undefined,
   secret: string,
 ) => GateValidationResult
+
+export type SolutionValidationResult = {
+  ok: boolean
+  outroSceneId?: string
+}
+
+export type SolutionValidator = (
+  solutionId: string,
+  answers: Record<string, string>,
+) => SolutionValidationResult
 
 export type CommandResult = {
   state: GameState
@@ -59,6 +70,7 @@ export type GameRule = {
 export type GameEngineOptions = {
   rules?: readonly GameRule[]
   gateValidator?: GateValidator
+  solutionValidator?: SolutionValidator
   logCapacity?: number
 }
 
@@ -101,7 +113,7 @@ function factsOnly(state: GameState, facts: GameFact[]): CommandResult {
 export function applyCommand(
   state: GameState,
   command: GameCommand,
-  options?: { validateGate?: GateValidator },
+  options?: { validateGate?: GateValidator; validateSolution?: SolutionValidator },
 ): CommandResult {
   switch (command.type) {
     case 'START_CASE': {
@@ -218,6 +230,41 @@ export function applyCommand(
         },
         [{ type: 'GATE_SOLVED', gateId: command.gateId }],
         validation.onSuccess,
+      )
+    }
+
+    case 'SUBMIT_SOLUTION': {
+      if (
+        state.solution.attempts.some(
+          (attempt) => attempt.solutionId === command.solutionId && attempt.accepted,
+        )
+      ) {
+        return noChange(state)
+      }
+
+      const validation = options?.validateSolution
+        ? options.validateSolution(command.solutionId, command.answers)
+        : { ok: false }
+
+      const attempt: SolutionAttempt = {
+        solutionId: command.solutionId,
+        answers: { ...command.answers },
+        seq: nextSeq(state),
+        accepted: validation.ok,
+      }
+      const attempts = [...state.solution.attempts, attempt]
+
+      if (!validation.ok) {
+        return change(state, { solution: { attempts } }, [
+          { type: 'SOLUTION_REJECTED', solutionId: command.solutionId },
+        ])
+      }
+
+      return change(
+        state,
+        { solution: { attempts } },
+        [{ type: 'SOLUTION_ACCEPTED', solutionId: command.solutionId }],
+        validation.outroSceneId ? [{ type: 'startScene', sceneId: validation.outroSceneId }] : [],
       )
     }
 
@@ -489,12 +536,14 @@ export class GameEngine {
   private state: GameState
   private rules: readonly GameRule[]
   private gateValidator?: GateValidator
+  private solutionValidator?: SolutionValidator
   private readonly log: EventLog<GameFact>
 
   constructor(initialState: GameState = createInitialGameState(), options: GameEngineOptions = {}) {
     this.state = initialState
     this.rules = options.rules ?? []
     this.gateValidator = options.gateValidator
+    this.solutionValidator = options.solutionValidator
     this.log = createEventLog(options.logCapacity ?? 500)
   }
 
@@ -512,6 +561,10 @@ export class GameEngine {
 
   setGateValidator(validator?: GateValidator): void {
     this.gateValidator = validator
+  }
+
+  setSolutionValidator(validator?: SolutionValidator): void {
+    this.solutionValidator = validator
   }
 
   reset(caseId: string | null = null): void {
@@ -552,11 +605,17 @@ export class GameEngine {
         )
       }
 
-      const result = applyCommand(this.state, current, { validateGate: this.gateValidator })
+      const result = applyCommand(this.state, current, {
+        validateGate: this.gateValidator,
+        validateSolution: this.solutionValidator,
+      })
       this.state = result.state
 
       if (result.pendingEffects && current.type === 'SUBMIT_GATE') {
         enqueueEffects(result.pendingEffects, `discovery:${current.gateId}`)
+      }
+      if (result.pendingEffects && current.type === 'SUBMIT_SOLUTION') {
+        enqueueEffects(result.pendingEffects, `investigation:${current.solutionId}`)
       }
 
       for (const fact of result.facts) {

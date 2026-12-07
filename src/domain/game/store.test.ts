@@ -53,6 +53,7 @@ describe('game store', () => {
     const state = useGameStore.getState()
     expect(state.game.caseId).toBe('demo')
     expect(state.game.story.flags).toEqual({})
+    expect(state.game.solution.attempts).toEqual([])
     expect(state.factLog).toEqual([])
     expect(state.navigationIntents).toEqual([])
   })

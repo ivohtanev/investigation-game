@@ -201,6 +201,78 @@ describe('applyCommand / GameEngine', () => {
     expect(result.facts).toEqual([{ type: 'GATE_SOLVED', gateId: 'gate-admin' }])
   })
 
+  it('записва отказано заключение без да разкрива кой отговор е грешен', () => {
+    const validateSolution = vi.fn(() => ({ ok: false }))
+    const engine = new GameEngine(createInitialGameState('demo'), {
+      solutionValidator: validateSolution,
+    })
+
+    const result = engine.dispatch({
+      type: 'SUBMIT_SOLUTION',
+      solutionId: 'solution-demo',
+      answers: { 'q-shooter': 'someone-else' },
+    })
+
+    expect(validateSolution).toHaveBeenCalledWith('solution-demo', {
+      'q-shooter': 'someone-else',
+    })
+    expect(result.facts).toEqual([{ type: 'SOLUTION_REJECTED', solutionId: 'solution-demo' }])
+    expect(result.state.solution.attempts).toEqual([
+      {
+        solutionId: 'solution-demo',
+        answers: { 'q-shooter': 'someone-else' },
+        seq: 1,
+        accepted: false,
+      },
+    ])
+    expect(result.navigationIntents).toEqual([])
+  })
+
+  it('прието заключение стартира outro сцената и е идемпотентно', () => {
+    const validateSolution = vi.fn(() => ({ ok: true, outroSceneId: 'outro' }))
+    const engine = new GameEngine(createInitialGameState('demo'), {
+      solutionValidator: validateSolution,
+    })
+
+    const result = engine.dispatch({
+      type: 'SUBMIT_SOLUTION',
+      solutionId: 'solution-demo',
+      answers: { 'q-shooter': 'vivian-marsh' },
+    })
+
+    expect(result.state.solution.attempts[0]?.accepted).toBe(true)
+    expect(result.state.story.scene).toEqual({
+      sceneId: 'outro',
+      cursor: 0,
+      waitingFor: 'advance',
+    })
+    expect(result.facts).toEqual([
+      { type: 'SOLUTION_ACCEPTED', solutionId: 'solution-demo' },
+      { type: 'SCENE_STARTED', sceneId: 'outro' },
+    ])
+
+    const second = engine.dispatch({
+      type: 'SUBMIT_SOLUTION',
+      solutionId: 'solution-demo',
+      answers: { 'q-shooter': 'vivian-marsh' },
+    })
+
+    expect(second.facts).toEqual([])
+    expect(validateSolution).toHaveBeenCalledTimes(1)
+  })
+
+  it('без инжектиран solution validator заключението се отхвърля', () => {
+    const engine = new GameEngine()
+
+    const result = engine.dispatch({
+      type: 'SUBMIT_SOLUTION',
+      solutionId: 'solution-demo',
+      answers: {},
+    })
+
+    expect(result.facts).toEqual([{ type: 'SOLUTION_REJECTED', solutionId: 'solution-demo' }])
+  })
+
   it('спира безкраен rule cycle с ясна грешка', () => {
     let counter = 0
     const rules: GameRule[] = [
