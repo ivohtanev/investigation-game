@@ -161,7 +161,7 @@ All pass:
 - `npm run typecheck`
 - `npm run lint`
 - `npm run format:check`
-- `npm test` — 136 tests
+- `npm test` — 137 tests
 - `npm run build` — main bundle 247.62 KB gzip (budget ~250 KB)
 
 ## 6. Known limitations / follow-ups

@@ -7,7 +7,7 @@
 - M3 Discovery (v2 rework): complete and merged.
 - M4 Deduction: implemented on `feature/m4-deduction`, awaiting review.
 - Quality gates pass: `case:validate`, `case:pack`, `typecheck`, `lint`,
-  `format:check`, `test` (136 tests) and `build`.
+  `format:check`, `test` (137 tests) and `build`.
 
 ## M4 delivered
 
