@@ -1,0 +1,83 @@
+.player {
+  display: grid;
+  gap: 0.65rem;
+  margin: var(--space-3) 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(140, 152, 174, 0.28);
+  border-radius: var(--radius-md);
+  background: rgba(15, 19, 27, 0.72);
+  color: #edf1f7;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.captionsToggle {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.captionsToggle[aria-pressed='true'] {
+  border-color: var(--color-accent-strong);
+  background: rgba(214, 167, 86, 0.16);
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.playButton {
+  min-width: 4.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid rgba(214, 167, 86, 0.48);
+  border-radius: var(--radius-sm);
+  background: rgba(214, 167, 86, 0.14);
+  color: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.scrubber {
+  width: 100%;
+  accent-color: var(--color-accent-strong);
+  cursor: pointer;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(237, 241, 247, 0.75);
+  font-variant-numeric: tabular-nums;
+}
+
+.captions {
+  min-height: 1.4rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(237, 241, 247, 0.9);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.missing {
+  font-size: 0.82rem;
+  color: var(--color-muted);
+}

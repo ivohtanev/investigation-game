@@ -34,11 +34,12 @@ function latestMessageTime(thread: EmailThread): number {
 
 function InboxScreen() {
   const { emails, charactersById } = useCaseContent()
-  const readEmails = useGameStore((state) => state.game.reading.emails)
+  const revealedThreads = useGameStore((state) => state.game.revealed.threads)
   const { caseId } = useParams()
   const { openAppRoute } = usePhoneNavigation(caseId ?? '')
 
-  const sorted = [...emails].sort(
+  const visible = emails.filter((thread) => !thread.hidden || revealedThreads.includes(thread.id))
+  const sorted = [...visible].sort(
     (left, right) => latestMessageTime(right) - latestMessageTime(left),
   )
 
@@ -54,9 +55,6 @@ function InboxScreen() {
         if (!latest) {
           return null
         }
-        const unread = thread.messages.some(
-          (message) => !readEmails.includes(emailKey(thread.id, message.id)),
-        )
         const sender = charactersById.get(latest.from)?.name ?? latest.from
 
         return (
@@ -67,10 +65,7 @@ function InboxScreen() {
             onClick={() => openAppRoute('email', `thread/${thread.id}`)}
           >
             <span className={styles.threadTop}>
-              <span className={styles.sender}>
-                {unread && <span className={styles.unreadDot} aria-label="Непрочетено" />}
-                {sender}
-              </span>
+              <span className={styles.sender}>{sender}</span>
               <time dateTime={latest.date}>{formatDateTime(latest.date)}</time>
             </span>
             <span className={styles.subject}>{thread.subject}</span>
@@ -86,10 +81,15 @@ function ThreadScreen() {
   const { threadId } = useParams()
   const { emailsById, charactersById, documentsById } = useCaseContent()
   const readEmails = useGameStore((state) => state.game.reading.emails)
+  const revealedThreads = useGameStore((state) => state.game.revealed.threads)
   const dispatch = useGameStore((state) => state.dispatch)
   const { caseId } = useParams()
   const { back, openAppRoute } = usePhoneNavigation(caseId ?? '')
-  const thread = threadId ? emailsById.get(threadId) : undefined
+  const candidate = threadId ? emailsById.get(threadId) : undefined
+  const thread =
+    candidate && (!candidate.hidden || revealedThreads.includes(candidate.id))
+      ? candidate
+      : undefined
 
   useEffect(() => {
     if (!thread) {

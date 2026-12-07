@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CaseFile } from '@/desk/case-file/CaseFile'
 import { DeskScene } from '@/desk/scene/DeskScene'
-import { ObjectiveTracker } from '@/domain/story/ObjectiveTracker'
 import type { PhoneRouteState } from '@/phone/navigation/usePhoneNavigation'
 import { paths } from '@/app/routes'
 import styles from './DeskScreen.module.css'
@@ -25,8 +24,6 @@ export function DeskScreen() {
         <h1 className={styles.title}>Бюро</h1>
         <span className={styles.hint}>Отвори телефона</span>
       </header>
-
-      <ObjectiveTracker />
 
       <div className={styles.sceneWrap}>
         <DeskScene

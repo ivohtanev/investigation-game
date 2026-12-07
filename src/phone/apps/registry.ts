@@ -9,10 +9,8 @@ const FilesApp = lazy(() => import('./files/FilesApp'))
 const ContactsApp = lazy(() => import('./contacts/ContactsApp'))
 
 /**
- * App registry.
- *
- * Content apps are unlocked by Story effects (M3). Settings stays available so
- * the phone has a working app before the intro scene runs.
+ * App registry (ARCHITECTURE §7.3, v2).
+ * All registered phone apps are available from the start without artificial locks.
  */
 export const PHONE_APPS: readonly PhoneApp[] = [
   {
@@ -21,7 +19,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'email',
     component: EmailApp,
     defaultRoute: 'inbox',
-    initiallyUnlocked: false,
   },
   {
     id: 'browser',
@@ -29,7 +26,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'browser',
     component: BrowserApp,
     defaultRoute: 'start',
-    initiallyUnlocked: false,
   },
   {
     id: 'gallery',
@@ -37,7 +33,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'gallery',
     component: GalleryApp,
     defaultRoute: 'all',
-    initiallyUnlocked: false,
   },
   {
     id: 'files',
@@ -45,7 +40,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'files',
     component: FilesApp,
     defaultRoute: 'root',
-    initiallyUnlocked: false,
   },
   {
     id: 'contacts',
@@ -53,7 +47,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'contacts',
     component: ContactsApp,
     defaultRoute: 'all',
-    initiallyUnlocked: false,
   },
   {
     id: 'settings',
@@ -61,7 +54,6 @@ export const PHONE_APPS: readonly PhoneApp[] = [
     icon: 'settings',
     component: PlaceholderApp,
     defaultRoute: 'general',
-    initiallyUnlocked: true,
   },
 ]
 
@@ -72,8 +64,4 @@ export function getPhoneApp(appId: string | undefined): PhoneApp | undefined {
     return undefined
   }
   return appsById.get(appId)
-}
-
-export function isPhoneAppAvailable(app: PhoneApp, unlockedAppIds: readonly string[]): boolean {
-  return app.initiallyUnlocked || unlockedAppIds.includes(app.id)
 }

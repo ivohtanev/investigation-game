@@ -14,8 +14,13 @@ type CaseFileProps = {
  */
 export function CaseFile({ onClose }: CaseFileProps) {
   const { documents } = useCaseContent()
+  const revealedDocuments = useGameStore((state) => state.game.revealed.documents)
   const dispatch = useGameStore((state) => state.dispatch)
-  const deskDocuments = documents.filter((document) => document.placement !== 'phone')
+  const deskDocuments = documents.filter(
+    (document) =>
+      document.placement !== 'phone' &&
+      (document.placement !== 'hidden' || revealedDocuments.includes(document.id)),
+  )
   const [selectedId, setSelectedId] = useState<string | undefined>(deskDocuments[0]?.id)
   const selected = deskDocuments.find((document) => document.id === selectedId) ?? deskDocuments[0]
 

@@ -1,15 +1,14 @@
 import { evaluateCondition } from '@/domain/content/conditions'
 import type { StoryBundle, Trigger } from '@/domain/content/storySchemas'
 import type { GameRule } from '@/domain/game/processor'
-import type { GameFact, GameState } from '@/domain/game/types'
+import { INERT_READING_FACTS, type GameFact, type GameState } from '@/domain/game/types'
 import { toGameEffect } from './interpreter'
 
 /**
- * Turns declarative story content into Game Rules (ARCHITECTURE §10.3).
+ * Turns declarative scene triggers into Game Rules (ARCHITECTURE §10.3, v2).
  *
- * Triggers react to facts; the objective rule completes active objectives
- * whose `completeWhen` condition is satisfied. The engine's dispatch loop
- * handles chained effects and guards against cycles.
+ * Objectives are removed; triggers are forbidden from reacting to inert
+ * reading facts (`DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED`).
  */
 
 export function matchesFact(fact: GameFact, match: Trigger['match']): boolean {
@@ -29,32 +28,18 @@ export function buildStoryRules(story: StoryBundle): GameRule[] {
         (right.trigger.priority ?? 0) - (left.trigger.priority ?? 0) || left.index - right.index,
     )
 
-  const triggerRules: GameRule[] = triggers.map(({ trigger }) => ({
-    id: `trigger-${trigger.id}`,
-    source: `story:${trigger.id}`,
-    on: trigger.on as GameFact['type'] | '*',
-    when: (fact: GameFact, state: GameState) =>
-      matchesFact(fact, trigger.match) && evaluateCondition(trigger.when, state),
-    effects: () => trigger.run.map(toGameEffect),
-  }))
+  return triggers.map(({ trigger }) => {
+    if ((INERT_READING_FACTS as readonly string[]).includes(trigger.on)) {
+      throw new Error(`Trigger "${trigger.id}" cannot react to inert reading fact "${trigger.on}"`)
+    }
 
-  const objectiveRule: GameRule = {
-    id: 'objectives',
-    source: 'story:objectives',
-    on: '*',
-    effects: (_fact, state) =>
-      [...story.objectives]
-        .sort((left, right) => left.order - right.order)
-        .filter(
-          (objective) =>
-            state.story.objectives[objective.id] === 'active' &&
-            evaluateCondition(objective.completeWhen, state),
-        )
-        .map((objective) => ({
-          type: 'completeObjective' as const,
-          objectiveId: objective.id,
-        })),
-  }
-
-  return [...triggerRules, objectiveRule]
+    return {
+      id: `trigger-${trigger.id}`,
+      source: `story:${trigger.id}`,
+      on: trigger.on as GameFact['type'] | '*',
+      when: (fact: GameFact, state: GameState) =>
+        matchesFact(fact, trigger.match) && evaluateCondition(trigger.when, state),
+      effects: () => trigger.run.map(toGameEffect),
+    }
+  })
 }

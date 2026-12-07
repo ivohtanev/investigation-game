@@ -1,38 +1,20 @@
 import { z } from 'zod'
-import { assetRefSchema, conditionSchema, idSchema } from './schemas'
+import {
+  assetRefSchema,
+  conditionSchema,
+  effectSchema,
+  idSchema,
+  type StoryEffect,
+} from './schemas'
+
+export { effectSchema, type StoryEffect }
 
 /**
- * Declarative Story System content (ARCHITECTURE §10).
+ * Declarative Scene System content (ARCHITECTURE §10.3, v2).
  *
- * Scenes describe semantic steps, objectives describe goals and triggers
- * describe reactions to game facts. Presentation and animation are decided by
- * the runtime, not encoded here.
+ * Scenes cover intro, outro and cutscenes. Objectives and notification triggers
+ * are removed; triggers may only react to non-reading domain facts.
  */
-
-export const effectSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('addEvidence'), evidenceId: idSchema }),
-  z.object({ type: z.literal('startObjective'), objectiveId: idSchema }),
-  z.object({ type: z.literal('completeObjective'), objectiveId: idSchema }),
-  z.object({ type: z.literal('setFlag'), flag: z.string().min(1), value: z.unknown().optional() }),
-  z.object({ type: z.literal('startScene'), sceneId: idSchema }),
-  z.object({
-    type: z.literal('notify'),
-    title: z.string().min(1),
-    body: z.string().min(1),
-    deepLink: z.string().min(1).optional(),
-  }),
-  z.object({ type: z.literal('unlockApp'), appId: idSchema }),
-  z.object({ type: z.literal('unlockUrl'), url: z.string().min(1) }),
-  z.object({ type: z.literal('addEmail'), threadId: idSchema }),
-  z.object({
-    type: z.literal('openApp'),
-    appId: idSchema,
-    route: z.string().min(1).optional(),
-  }),
-  z.object({ type: z.literal('navigate'), to: z.string().min(1) }),
-])
-
-export type StoryEffect = z.infer<typeof effectSchema>
 
 export const sceneStepSchema = z.discriminatedUnion('type', [
   z.object({
@@ -68,23 +50,12 @@ export type SceneStep = z.infer<typeof sceneStepSchema>
 
 export const sceneSchema = z.object({
   id: idSchema,
-  kind: z.enum(['intro', 'cutscene', 'dialogue']),
+  kind: z.enum(['intro', 'cutscene', 'outro']),
   background: assetRefSchema.optional(),
   steps: z.array(sceneStepSchema).min(1),
 })
 
 export type Scene = z.infer<typeof sceneSchema>
-
-export const objectiveSchema = z.object({
-  id: idSchema,
-  title: z.string().min(1),
-  description: z.string().min(1),
-  order: z.number().int(),
-  completeWhen: conditionSchema,
-  optional: z.boolean().optional(),
-})
-
-export type Objective = z.infer<typeof objectiveSchema>
 
 export const triggerSchema = z.object({
   id: idSchema,
@@ -99,7 +70,6 @@ export type Trigger = z.infer<typeof triggerSchema>
 
 export const storyBundleSchema = z.object({
   scenes: z.array(sceneSchema).default([]),
-  objectives: z.array(objectiveSchema).default([]),
   triggers: z.array(triggerSchema).default([]),
 })
 

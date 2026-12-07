@@ -16,9 +16,6 @@ vi.mock('@/domain/content/CaseContentProvider', () => ({
 vi.mock('@/domain/story/StoryProvider', () => ({
   StoryProvider: ({ children }: { children: ReactNode }) => children,
 }))
-vi.mock('@/domain/story/ObjectiveTracker', () => ({
-  ObjectiveTracker: () => null,
-}))
 
 function BrowserBackProbe() {
   const navigate = useNavigate()
@@ -54,7 +51,7 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: 'Нов случай' })).toBeInTheDocument()
   })
 
-  it('opens the phone from the desk, unlocks and opens a registry app', async () => {
+  it('opens the phone, unlocks it and opens an available app', async () => {
     renderAt(paths.caseDesk(DEMO_CASE_ID))
 
     expect(await screen.findByRole('heading', { name: 'Бюро' })).toBeInTheDocument()
@@ -67,7 +64,7 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Плъзни нагоре или докосни' }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Имейл (заключено)' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Отвори Имейл' })).toBeEnabled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Отвори Настройки' }))
 
@@ -79,7 +76,7 @@ describe('App shell', () => {
       })
     })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Начало' }))
+    fireEvent.click(screen.getByRole('button', { name: /Назад/ }))
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
   })
@@ -113,20 +110,6 @@ describe('App shell', () => {
     })
 
     expect(await screen.findByRole('heading', { name: 'Начален екран' })).toBeInTheDocument()
-  })
-
-  it('opens a lock-screen notification as a separate action from the swipe', async () => {
-    renderAt(paths.caseDesk(DEMO_CASE_ID))
-
-    await screen.findByRole('heading', { name: 'Бюро' })
-    fireEvent.click(screen.getByRole('button', { name: 'Отвори телефона' }))
-
-    const notification = await screen.findByRole('button', {
-      name: /Телефонът е готов/,
-    })
-    fireEvent.click(notification)
-
-    expect(await screen.findByRole('heading', { name: 'Настройки' })).toBeInTheDocument()
   })
 
   it('walks back from an app to home and then to the lock screen', async () => {

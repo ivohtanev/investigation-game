@@ -16,9 +16,7 @@ messages:
 
       Местната преса вече писа за случая: [„Стрелба в Мейпъл Крийк“](https://bellcounty-herald.example/2023/06/02/shooting-4b).
 
-      Окръжните архиви също публикуваха записа: [доклад 2023-0602-4B](https://records.bellcounty.example/incident/2023-0602-4b).
-
-      Очаквам бележките ви, преди да решим дали да върнем делото на прокуратурата.
+      Окръжните архиви също имат запис за инцидента, а шериф Уейд би трябвало да е изпратил и журнала на обажданията по пощата.
 
       — Маршал
     attachments:
@@ -26,6 +24,4 @@ messages:
     links:
       - label: "Бел Кънтри Хералд"
         url: "https://bellcounty-herald.example/2023/06/02/shooting-4b"
-      - label: "Окръжни архиви: инцидент 2023-0602-4B"
-        url: "https://records.bellcounty.example/incident/2023-0602-4b"
 ---

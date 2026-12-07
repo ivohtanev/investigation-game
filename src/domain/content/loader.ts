@@ -1,10 +1,21 @@
 import { z } from 'zod'
-import type { CaseManifest, Character, Document, EmailThread, WebPage } from './schemas'
+import { findWebPageInList, normalizeWebUrl } from '@/domain/discovery/url'
+import type {
+  AudioClip,
+  CaseManifest,
+  Character,
+  Document,
+  EmailThread,
+  Gate,
+  WebPage,
+} from './schemas'
 import { caseManifestSchema } from './schemas'
 import {
+  parseAudioClipData,
   parseCharacterData,
   parseDocumentSource,
   parseEmailThreadSource,
+  parseGateData,
   parseWebPageSource,
 } from './parse'
 import { storyBundleSchema, type Scene, type StoryBundle } from './storySchemas'
@@ -19,11 +30,13 @@ import { storyBundleSchema, type Scene, type StoryBundle } from './storySchemas'
 
 const indexSchema = z.object({
   caseId: z.string().min(1),
-  contentSchemaVersion: z.literal(1),
+  contentSchemaVersion: z.literal(2),
   documents: z.array(z.string().min(1)),
   emails: z.array(z.string().min(1)),
   pages: z.array(z.string().min(1)),
   characters: z.array(z.string().min(1)),
+  audio: z.array(z.string().min(1)).default([]),
+  gates: z.array(z.string().min(1)).default([]),
   story: z.boolean().optional(),
 })
 
@@ -37,11 +50,15 @@ export type CaseContent = {
   emails: readonly EmailThread[]
   pages: readonly WebPage[]
   characters: readonly Character[]
+  audio: readonly AudioClip[]
+  gates: readonly Gate[]
   story?: StoryBundle
   documentsById: ReadonlyMap<string, Document>
   emailsById: ReadonlyMap<string, EmailThread>
   pagesById: ReadonlyMap<string, WebPage>
   charactersById: ReadonlyMap<string, Character>
+  audioById: ReadonlyMap<string, AudioClip>
+  gatesById: ReadonlyMap<string, Gate>
   scenesById: ReadonlyMap<string, Scene>
   assetUrl: (path: string) => string
 }
@@ -101,7 +118,7 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
     )
   }
 
-  const [manifestData, documents, emails, pages, characters] = await Promise.all([
+  const [manifestData, documents, emails, pages, characters, audio, gates] = await Promise.all([
     fetchJson(`${baseUrl}/case.json`),
     Promise.all(
       index.documents.map(async (id) =>
@@ -123,6 +140,16 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
         parseCharacterData(id, await fetchJson(`${baseUrl}/characters/${id}.json`)),
       ),
     ),
+    Promise.all(
+      index.audio.map(async (id) =>
+        parseAudioClipData(id, await fetchJson(`${baseUrl}/audio/${id}.json`)),
+      ),
+    ),
+    Promise.all(
+      index.gates.map(async (id) =>
+        parseGateData(id, await fetchJson(`${baseUrl}/gates/${id}.json`)),
+      ),
+    ),
   ])
 
   const manifest = caseManifestSchema.parse(manifestData)
@@ -138,11 +165,15 @@ async function loadCaseContentUncached(caseId: string, baseUrl: string): Promise
     emails,
     pages,
     characters,
+    audio,
+    gates,
     story,
     documentsById: new Map(documents.map((document) => [document.id, document])),
     emailsById: new Map(emails.map((thread) => [thread.id, thread])),
     pagesById: new Map(pages.map((page) => [page.id, page])),
     charactersById: new Map(characters.map((character) => [character.id, character])),
+    audioById: new Map(audio.map((clip) => [clip.id, clip])),
+    gatesById: new Map(gates.map((gate) => [gate.id, gate])),
     scenesById: new Map((story?.scenes ?? []).map((scene) => [scene.id, scene])),
     assetUrl: (path: string) => resolveAssetUrl(baseUrl, path),
   }
@@ -156,14 +187,7 @@ export function resolveAssetUrl(baseUrl: string, path: string): string {
 }
 
 export function findWebPageByUrl(content: CaseContent, url: string): WebPage | undefined {
-  const target = normalizeWebUrl(url)
-  return content.pages.find((page) => normalizeWebUrl(page.url) === target)
+  return findWebPageInList(content.pages, url)
 }
 
-export function normalizeWebUrl(url: string): string {
-  return url
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/+$/, '')
-}
+export { normalizeWebUrl }

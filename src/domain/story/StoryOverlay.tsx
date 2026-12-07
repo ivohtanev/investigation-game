@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
-import type { StoryEffect } from '@/domain/content/storySchemas'
+import type { Scene, StoryEffect } from '@/domain/content/storySchemas'
 import { effectToCommand, isNavigationEffect } from '@/domain/game/processor'
 import { useGameStore } from '@/domain/game/store'
 import { choiceOptions, remainingEffects, toGameEffect } from './interpreter'
@@ -10,12 +10,12 @@ import { useSceneAnimation } from './useSceneAnimation'
 import styles from './StoryOverlay.module.css'
 
 /**
- * Scene Presenter (ARCHITECTURE §10.1). Renders the current semantic step and
- * dispatches game commands for effects. Animation is intentionally CSS-only
- * and respects reduced motion.
+ * Scene Presenter (ARCHITECTURE §10.3). Renders the current semantic step and
+ * dispatches game commands for effects.
  */
 export function StoryOverlay() {
   const { caseId } = useParams()
+  const location = useLocation()
   const navigate = useNavigate()
   const { charactersById, scenesById, assetUrl } = useCaseContent()
   const sceneState = useGameStore((state) => state.game.story.scene)
@@ -23,6 +23,7 @@ export function StoryOverlay() {
   const [skipConfirmKey, setSkipConfirmKey] = useState<string | null>(null)
   const dialogRef = useRef<HTMLElement>(null)
   const handledStepRef = useRef<string | null>(null)
+  const sceneNavigatedRef = useRef<string | null>(null)
 
   const scene = sceneState ? scenesById.get(sceneState.sceneId) : undefined
   const cursor = sceneState?.cursor ?? 0
@@ -34,6 +35,9 @@ export function StoryOverlay() {
       const gameEffect = toGameEffect(effect)
 
       if (isNavigationEffect(gameEffect)) {
+        if (sceneState) {
+          sceneNavigatedRef.current = sceneState.sceneId
+        }
         if (gameEffect.type === 'openApp') {
           navigate(paths.phoneApp(caseId ?? '', gameEffect.appId, gameEffect.route ?? ''))
         } else {
@@ -47,14 +51,33 @@ export function StoryOverlay() {
         dispatch(command)
       }
     },
-    [caseId, dispatch, navigate],
+    [caseId, dispatch, navigate, sceneState],
+  )
+
+  const finishIntroNavigation = useCallback(
+    (finishedScene: Scene) => {
+      if (finishedScene.kind !== 'intro' || !caseId) {
+        return
+      }
+      if (
+        sceneNavigatedRef.current === finishedScene.id ||
+        useGameStore.getState().navigationIntents.length > 0
+      ) {
+        return
+      }
+      const deskPath = paths.caseDesk(caseId)
+      if (location.pathname !== deskPath) {
+        navigate(deskPath, { replace: true })
+      }
+    },
+    [caseId, location.pathname, navigate],
   )
 
   /** Advances only when an effect did not already switch to another scene. */
   const advanceIfCurrent = useCallback(
-    (sceneId: string, cursor: number) => {
+    (sceneId: string, cursorValue: number) => {
       const current = useGameStore.getState().game.story.scene
-      if (current?.sceneId === sceneId && current.cursor === cursor) {
+      if (current?.sceneId === sceneId && current.cursor === cursorValue) {
         dispatch({ type: 'ADVANCE_SCENE', source: 'story:overlay' })
       }
     },
@@ -74,6 +97,7 @@ export function StoryOverlay() {
       }
       handledStepRef.current = key
       dispatch({ type: 'SKIP_SCENE', source: 'story:overlay' })
+      finishIntroNavigation(scene)
       return
     }
 
@@ -115,7 +139,7 @@ export function StoryOverlay() {
       handledStepRef.current = key
       runEffect(step.effect)
     }
-  }, [advanceIfCurrent, dispatch, runEffect, scene, sceneState, step])
+  }, [advanceIfCurrent, dispatch, finishIntroNavigation, runEffect, scene, sceneState, step])
 
   useEffect(() => {
     dialogRef.current?.focus({ preventScroll: true })
@@ -145,12 +169,13 @@ export function StoryOverlay() {
     step.type === 'say' && step.speakerId ? charactersById.get(step.speakerId) : undefined
   const options = choiceOptions(step)
   const sceneLabel =
-    scene.kind === 'intro' ? 'Въведение' : scene.kind === 'cutscene' ? 'Сцена' : 'Разговор'
+    scene.kind === 'intro' ? 'Въведение' : scene.kind === 'outro' ? 'Епилог' : 'Сцена'
 
   const skipScene = () => {
     const effects = remainingEffects(scene, sceneState.cursor)
     dispatch({ type: 'SKIP_SCENE', source: 'story:overlay' })
     effects.forEach(runEffect)
+    finishIntroNavigation(scene)
   }
 
   const choose = (optionId: string, effects: StoryEffect[]) => {

@@ -1,16 +1,16 @@
 {
   "manifestSchemaVersion": 1,
-  "contentSchemaVersion": 1,
+  "contentSchemaVersion": 2,
   "id": "perfect-neighbor",
   "title": "Перфектната съседка",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "engine": ">=0.1.0 <1.0.0",
-  "description": "Демонстрационен случай за Content System. Разследване на смъртта на А. Дж. Колман.",
+  "description": "Демонстрационен случай за Discovery System. Разследване на смъртта на А. Дж. Колман.",
   "authors": ["Investigation Game"],
   "defaultLocale": "bg",
   "locales": ["bg"],
   "entry": {
-    "introSceneId": "intro",
-    "deskId": "desk"
+    "deskId": "desk",
+    "introSceneId": "intro"
   }
 }

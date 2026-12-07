@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { GameEngine, type GameRule } from './processor'
 import { createInitialGameState } from './types'
 
@@ -79,52 +79,100 @@ describe('applyCommand / GameEngine', () => {
     expect(result.facts).toEqual([{ type: 'CASE_STARTED', caseId: 'case-x' }])
   })
 
-  it('NOTIFY не променя game state и не emit-ва факт', () => {
-    const engine = new GameEngine()
+  it('записва отказан gate опит без парола и emit-ва GATE_REJECTED', () => {
+    const validateGate = vi.fn(() => ({ ok: false }))
+    const engine = new GameEngine(createInitialGameState('demo'), { gateValidator: validateGate })
 
     const result = engine.dispatch({
-      type: 'NOTIFY',
-      title: 'Нова улика',
-      body: 'Добавена е улика към дъската.',
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      username: 'wade',
+      secret: 'wrong-secret',
     })
 
-    expect(result.facts).toEqual([])
-    expect(result.notifications).toEqual([
-      { title: 'Нова улика', body: 'Добавена е улика към дъската.' },
+    expect(validateGate).toHaveBeenCalledWith('gate-admin', 'wade', 'wrong-secret')
+    expect(result.facts).toEqual([{ type: 'GATE_REJECTED', gateId: 'gate-admin' }])
+    expect(result.state.gates.solved).toEqual([])
+    expect(result.state.gates.attempts).toEqual([
+      { gateId: 'gate-admin', username: 'wade', seq: 1, ok: false },
     ])
-    expect(result.state.commandSeq).toBe(1)
+    expect(JSON.stringify(result.state.gates.attempts)).not.toContain('wrong-secret')
+  })
+
+  it('решен gate прилага onSuccess ефектите и е идемпотентен', () => {
+    const validateGate = vi.fn(() => ({
+      ok: true,
+      onSuccess: [
+        { type: 'revealDocument' as const, documentId: 'doc-hidden' },
+        { type: 'setFlag' as const, flag: 'admin-accessed', value: true },
+      ],
+    }))
+    const engine = new GameEngine(createInitialGameState('demo'), { gateValidator: validateGate })
+
+    const result = engine.dispatch({
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      username: 'wade',
+      secret: '2054-4b',
+    })
+
+    expect(result.state.gates.solved).toEqual(['gate-admin'])
+    expect(result.state.revealed.documents).toEqual(['doc-hidden'])
+    expect(result.state.story.flags['admin-accessed']).toBe(true)
+    expect(result.facts.map((fact) => fact.type)).toEqual([
+      'GATE_SOLVED',
+      'DOCUMENT_REVEALED',
+      'FLAG_SET',
+    ])
+
+    const second = engine.dispatch({
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      username: 'wade',
+      secret: '2054-4b',
+    })
+    expect(second.facts).toEqual([])
+    expect(validateGate).toHaveBeenCalledTimes(1)
+    expect(result.facts.some((fact) => JSON.stringify(fact).includes('2054-4b'))).toBe(false)
   })
 
   it('dispatch → state → fact → effect command верига', () => {
     const rules: GameRule[] = [
       {
-        id: 'add-timeline',
-        source: 'investigation:test',
-        on: 'DOCUMENT_READ',
-        effects: () => [{ type: 'addEvidence', evidenceId: 'ev-timeline' }],
+        id: 'reveal-on-gate',
+        source: 'discovery:test',
+        on: 'GATE_SOLVED',
+        effects: () => [{ type: 'revealDocument', documentId: 'doc-hidden' }],
       },
       {
-        id: 'complete-objective',
+        id: 'flag-on-reveal',
         source: 'story:test',
-        on: 'EVIDENCE_ADDED',
-        effects: () => [{ type: 'completeObjective', objectiveId: 'read-report' }],
+        on: 'DOCUMENT_REVEALED',
+        effects: () => [{ type: 'setFlag', flag: 'admin-accessed', value: true }],
       },
     ]
-    const engine = new GameEngine(createInitialGameState(), { rules })
+    const engine = new GameEngine(createInitialGameState(), {
+      rules,
+      gateValidator: () => ({ ok: true }),
+    })
 
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
+    const result = engine.dispatch({
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      secret: '2054-4b',
+    })
 
-    expect(result.state.investigation.evidenceIds).toEqual(['ev-timeline'])
-    expect(result.state.story.objectives['read-report']).toBe('done')
+    expect(result.state.revealed.documents).toEqual(['doc-hidden'])
+    expect(result.state.story.flags['admin-accessed']).toBe(true)
     expect(result.facts.map((fact) => fact.type)).toEqual([
-      'DOCUMENT_READ',
-      'EVIDENCE_ADDED',
-      'OBJECTIVE_COMPLETED',
+      'GATE_SOLVED',
+      'DOCUMENT_REVEALED',
+      'FLAG_SET',
     ])
     expect(engine.getFactLog().map((fact) => fact.type)).toEqual([
-      'DOCUMENT_READ',
-      'EVIDENCE_ADDED',
-      'OBJECTIVE_COMPLETED',
+      'GATE_SOLVED',
+      'DOCUMENT_REVEALED',
+      'FLAG_SET',
     ])
   })
 
@@ -132,22 +180,25 @@ describe('applyCommand / GameEngine', () => {
     const rules: GameRule[] = [
       {
         id: 'navigate',
-        on: 'DOCUMENT_READ',
+        on: 'GATE_SOLVED',
         effects: () => [
           { type: 'openApp', appId: 'email' },
           { type: 'navigate', to: '/desk' },
         ],
       },
     ]
-    const engine = new GameEngine(createInitialGameState(), { rules })
+    const engine = new GameEngine(createInitialGameState(), {
+      rules,
+      gateValidator: () => ({ ok: true }),
+    })
 
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
+    const result = engine.dispatch({ type: 'SUBMIT_GATE', gateId: 'gate-admin', secret: 'code' })
 
     expect(result.navigationIntents).toEqual([
       { type: 'openApp', appId: 'email' },
       { type: 'navigate', to: '/desk' },
     ])
-    expect(result.facts).toEqual([{ type: 'DOCUMENT_READ', documentId: 'doc-report' }])
+    expect(result.facts).toEqual([{ type: 'GATE_SOLVED', gateId: 'gate-admin' }])
   })
 
   it('спира безкраен rule cycle с ясна грешка', () => {

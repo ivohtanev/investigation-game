@@ -1,36 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import type { StoryBundle } from '@/domain/content/storySchemas'
 import { GameEngine } from '@/domain/game/processor'
-import { createInitialGameState } from '@/domain/game/types'
+import { INERT_READING_FACTS, createInitialGameState } from '@/domain/game/types'
 import { buildStoryRules, matchesFact } from './rules'
 
 const story: StoryBundle = {
   scenes: [],
-  objectives: [
-    {
-      id: 'read-report',
-      title: 'Прочетете доклада',
-      description: 'Отворете доклада.',
-      order: 1,
-      completeWhen: { documentRead: 'doc-report' },
-    },
-  ],
   triggers: [
     {
-      id: 'report-read',
-      on: 'DOCUMENT_READ',
-      match: { documentId: 'doc-report' },
+      id: 'admin-solved',
+      on: 'GATE_SOLVED',
+      match: { gateId: 'gate-admin' },
       when: { flag: 'case-opened' },
       run: [
-        { type: 'setFlag', flag: 'report-seen', value: true },
-        { type: 'notify', title: 'Нова улика', body: 'Докладът е прочетен.' },
+        { type: 'setFlag', flag: 'admin-accessed', value: true },
+        { type: 'revealDocument', documentId: 'doc-hidden' },
       ],
     },
     {
-      id: 'unlock-email',
+      id: 'app-opened',
       on: 'APP_OPENED',
       match: { appId: 'email' },
-      run: [{ type: 'unlockApp', appId: 'email' }],
+      run: [{ type: 'addEvidence', evidenceId: 'ev-email' }],
     },
   ],
 }
@@ -52,45 +43,55 @@ describe('story rules', () => {
   it('runs trigger effects when fact and condition match', () => {
     const state = createInitialGameState('demo')
     state.story.flags['case-opened'] = true
-    const engine = new GameEngine(state, { rules: buildStoryRules(story) })
-
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
-
-    expect(result.state.story.flags['report-seen']).toBe(true)
-    expect(result.notifications).toContainEqual({
-      title: 'Нова улика',
-      body: 'Докладът е прочетен.',
-      deepLink: undefined,
+    const engine = new GameEngine(state, {
+      rules: buildStoryRules(story),
+      gateValidator: () => ({ ok: true }),
     })
+
+    const result = engine.dispatch({
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      secret: '2054-4b',
+      source: 'player',
+    })
+
+    expect(result.state.story.flags['admin-accessed']).toBe(true)
+    expect(result.state.revealed.documents).toContain('doc-hidden')
   })
 
   it('does not run a trigger when its condition is false', () => {
     const engine = new GameEngine(createInitialGameState('demo'), {
       rules: buildStoryRules(story),
+      gateValidator: () => ({ ok: true }),
     })
 
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
+    const result = engine.dispatch({
+      type: 'SUBMIT_GATE',
+      gateId: 'gate-admin',
+      secret: '2054-4b',
+      source: 'player',
+    })
 
-    expect(result.state.story.flags['report-seen']).toBeUndefined()
+    expect(result.state.story.flags['admin-accessed']).toBeUndefined()
+    expect(result.state.revealed.documents).toEqual([])
   })
 
-  it('completes active objectives when completeWhen is satisfied', () => {
+  it('does not run when the fact match fails', () => {
     const state = createInitialGameState('demo')
-    state.story.objectives['read-report'] = 'active'
+    state.story.flags['case-opened'] = true
     const engine = new GameEngine(state, { rules: buildStoryRules(story) })
 
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
+    const result = engine.dispatch({ type: 'RECORD_APP_OPEN', appId: 'browser' })
 
-    expect(result.state.story.objectives['read-report']).toBe('done')
+    expect(result.state.investigation.evidenceIds).toEqual([])
   })
 
-  it('does not start or complete objectives that are not active', () => {
-    const engine = new GameEngine(createInitialGameState('demo'), {
-      rules: buildStoryRules(story),
-    })
+  it.each(INERT_READING_FACTS)('rejects a trigger on inert fact %s', (factType) => {
+    const invalid: StoryBundle = {
+      scenes: [],
+      triggers: [{ id: 'forbidden', on: factType, run: [] }],
+    }
 
-    const result = engine.dispatch({ type: 'READ_DOCUMENT', documentId: 'doc-report' })
-
-    expect(result.state.story.objectives['read-report']).toBeUndefined()
+    expect(() => buildStoryRules(invalid)).toThrow(/inert reading fact/)
   })
 })

@@ -7,7 +7,8 @@ type DeskSceneProps = {
 
 /**
  * Minimal physical desk for M1. The phone and the case folder are interactive;
- * board, notebook and photo hotspots arrive in later milestones.
+ * the evidence board and photo hotspots arrive in later milestones. There is
+ * deliberately no objective notebook (REWORK, ARCHITECTURE §8).
  */
 export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
   return (
@@ -41,16 +42,6 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
 
       <button
         type="button"
-        className={`${styles.object} ${styles.notebook}`}
-        disabled
-        title="Бележникът идва в следващ етап"
-      >
-        <span className={styles.notebookCover} aria-hidden="true" />
-        <span className={styles.objectLabel}>Бележник</span>
-      </button>
-
-      <button
-        type="button"
         className={`${styles.object} ${styles.boardHotspot}`}
         disabled
         title="Дъската с улики идва в следващ етап"
@@ -68,7 +59,6 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
         <span className={styles.phone} aria-hidden="true">
           <span className={styles.phoneScreen}>
             <span className={styles.phoneTime}>21:40</span>
-            <span className={styles.phoneNotification} />
           </span>
         </span>
         <span className={styles.phoneLabel}>Телефон</span>

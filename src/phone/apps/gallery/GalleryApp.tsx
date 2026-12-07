@@ -25,10 +25,14 @@ export default function GalleryApp() {
 
 function GalleryScreen() {
   const { documents, assetUrl } = useCaseContent()
+  const revealedDocuments = useGameStore((state) => state.game.revealed.documents)
   const { caseId } = useParams()
   const { openAppRoute } = usePhoneNavigation(caseId ?? '')
   const photos = documents.filter(
-    (document) => document.type === 'photo' && document.placement !== 'desk',
+    (document) =>
+      document.type === 'photo' &&
+      document.placement !== 'desk' &&
+      (document.placement !== 'hidden' || revealedDocuments.includes(document.id)),
   )
 
   if (photos.length === 0) {

@@ -6,9 +6,10 @@ export const DOCUMENT_TYPE_LABELS: Record<Document['type'], string> = {
   'email-print': 'Разпечатан имейл',
   transcript: 'Транскрипт',
   article: 'Статия',
-  photo: 'Снимка',
   note: 'Бележка',
   webpage: 'Страница',
+  photo: 'Снимка',
+  audio: 'Аудио запис',
 }
 
 export const DOCUMENT_TYPE_ORDER: readonly Document['type'][] = [
@@ -19,5 +20,6 @@ export const DOCUMENT_TYPE_ORDER: readonly Document['type'][] = [
   'article',
   'note',
   'webpage',
+  'audio',
   'photo',
 ]

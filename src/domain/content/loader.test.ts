@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { clearCaseContentCache, loadCaseContent } from './loader'
+import { clearCaseContentCache, findWebPageByUrl, loadCaseContent } from './loader'
 
 const manifest = {
   manifestSchemaVersion: 1,
-  contentSchemaVersion: 1,
+  contentSchemaVersion: 2,
   id: 'demo',
   title: 'Демо случай',
   version: '0.1.0',
@@ -17,11 +17,13 @@ const manifest = {
 
 const index = {
   caseId: 'demo',
-  contentSchemaVersion: 1,
+  contentSchemaVersion: 2,
   documents: ['doc-a'],
   emails: ['thread-a'],
   pages: ['page-a'],
   characters: ['char-a'],
+  audio: ['audio-call'],
+  gates: ['gate-admin'],
   story: true,
 }
 
@@ -57,6 +59,8 @@ const files: Record<string, string> = {
   '/cases/demo/web/page-a.md': [
     '---',
     'url: "https://example.com/news"',
+    'aliases:',
+    '  - "http://www.example.com/news/"',
     'title: "Новина"',
     'site:',
     '  name: "Демо сайт"',
@@ -70,6 +74,17 @@ const files: Record<string, string> = {
     role: 'Свидетел',
     bio: 'Описание.',
   }),
+  '/cases/demo/audio/audio-call.json': JSON.stringify({
+    id: 'audio-call',
+    title: 'Запис от разговора',
+    src: 'media/call.ogg',
+    captionsSrc: 'media/call.vtt',
+  }),
+  '/cases/demo/gates/gate-admin.json': JSON.stringify({
+    id: 'gate-admin',
+    kind: 'passcode',
+    secret: '1947',
+  }),
   '/cases/demo/story/story.json': JSON.stringify({
     scenes: [
       {
@@ -78,7 +93,6 @@ const files: Record<string, string> = {
         steps: [{ type: 'say', text: 'Начало.' }],
       },
     ],
-    objectives: [],
     triggers: [],
   }),
 }
@@ -118,9 +132,20 @@ describe('loadCaseContent', () => {
     expect(content.emailsById.get('thread-a')?.messages).toHaveLength(1)
     expect(content.pagesById.get('page-a')?.url).toBe('https://example.com/news')
     expect(content.charactersById.get('char-a')?.name).toBe('Герой')
+    expect(content.audioById.get('audio-call')?.captionsSrc).toBe('media/call.vtt')
+    expect(content.gatesById.get('gate-admin')?.secret).toBe('1947')
     expect(content.story?.scenes).toHaveLength(1)
     expect(content.scenesById.get('intro')?.steps[0]).toEqual({ type: 'say', text: 'Начало.' })
     expect(content.assetUrl('media/photo.svg')).toBe('/cases/demo/media/photo.svg')
+  })
+
+  it('resolves a page through its aliases using normalized URLs', async () => {
+    stubFetch()
+    const content = await loadCaseContent('demo', '/cases/demo')
+
+    expect(findWebPageByUrl(content, 'https://example.com/news/')?.id).toBe('page-a')
+    expect(findWebPageByUrl(content, 'EXAMPLE.com/news')?.id).toBe('page-a')
+    expect(findWebPageByUrl(content, 'https://example.com/missing')).toBeUndefined()
   })
 
   it('caches a successful load until the cache is cleared', async () => {

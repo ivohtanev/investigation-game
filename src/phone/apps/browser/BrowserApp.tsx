@@ -9,7 +9,11 @@ import { WebPageView } from '@/renderers/web/WebPageView'
 import { AppFrame, ScreenBack } from '../AppFrame'
 import styles from './BrowserApp.module.css'
 
-/** Minimal browser: address bar, known pages and a 404 state. */
+/**
+ * Discovery-first browser (ARCHITECTURE §7.4, §10.1):
+ * Exposes only an address bar, page/gate renderer and neutral 404.
+ * No bookmarks or list of known URLs.
+ */
 export default function BrowserApp() {
   return (
     <AppFrame title="Браузър">
@@ -25,6 +29,19 @@ export default function BrowserApp() {
 
 function browsePath(url: string): string {
   return `browse/${encodeURIComponent(url)}`
+}
+
+/** Addresses are arbitrary text; malformed percent escapes must fall back to 404. */
+function decodeAddress(encodedUrl: string | undefined): string {
+  if (!encodedUrl) {
+    return ''
+  }
+
+  try {
+    return decodeURIComponent(encodedUrl)
+  } catch {
+    return encodedUrl
+  }
 }
 
 function AddressBar({ initialValue }: { initialValue: string }) {
@@ -61,33 +78,17 @@ function AddressBar({ initialValue }: { initialValue: string }) {
 }
 
 function StartScreen() {
-  const { pages } = useCaseContent()
-  const { caseId } = useParams()
-  const { openAppRoute } = usePhoneNavigation(caseId ?? '')
+  const { manifest } = useCaseContent()
+  const startUrl = manifest.entry.startUrl
+
+  if (startUrl) {
+    return <Navigate to={`../${browsePath(startUrl)}`} replace />
+  }
 
   return (
     <div className={styles.start}>
       <AddressBar key="start" initialValue="https://" />
-      <p className={styles.sectionLabel}>Известни адреси</p>
-
-      {pages.length === 0 ? (
-        <p className={styles.empty}>Няма запазени адреси.</p>
-      ) : (
-        <div className={styles.pageList}>
-          {pages.map((page) => (
-            <button
-              key={page.id}
-              type="button"
-              className={styles.pageCard}
-              onClick={() => openAppRoute('browser', browsePath(page.url))}
-            >
-              <span className={styles.pageSite}>{page.site.name}</span>
-              <span className={styles.pageTitle}>{page.title}</span>
-              <span className={styles.pageUrl}>{page.url}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <p className={styles.empty}>Въведете адрес в лентата по-горе.</p>
     </div>
   )
 }
@@ -98,14 +99,19 @@ function PageScreen() {
   const { back, openAppRoute } = usePhoneNavigation(caseId ?? '')
   const content = useCaseContent()
   const dispatch = useGameStore((state) => state.dispatch)
-  const requestedUrl = encodedUrl ? decodeURIComponent(encodedUrl) : ''
+  const requestedUrl = decodeAddress(encodedUrl)
   const page = findWebPageByUrl(content, requestedUrl)
 
   useEffect(() => {
-    if (page) {
-      dispatch({ type: 'VISIT_PAGE', pageId: page.id, source: 'player' })
+    if (requestedUrl) {
+      dispatch({
+        type: 'OPEN_URL',
+        url: requestedUrl,
+        ...(page ? { pageId: page.id } : {}),
+        source: 'player',
+      })
     }
-  }, [dispatch, page])
+  }, [dispatch, page, requestedUrl])
 
   const openUrl = (url: string) => {
     openAppRoute('browser', browsePath(url))
@@ -126,11 +132,9 @@ function PageScreen() {
           <p className={styles.notFoundCode}>404</p>
           <h1>Страницата не е намерена</h1>
           <p className={styles.empty}>
-            Адресът <code>{requestedUrl || '—'}</code> не съществува в този случай.
+            Адресът <code>{requestedUrl || '—'}</code> не отговаря на налична страница.
           </p>
-          <p className={styles.notFoundHint}>
-            Проверете дали адресът е записан правилно, или се върнете към известните страници.
-          </p>
+          <p className={styles.notFoundHint}>Проверете изписването на адреса и опитайте отново.</p>
         </div>
       )}
     </div>
