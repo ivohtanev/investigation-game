@@ -19,7 +19,7 @@
 - Integration test `casePlaythrough.test.ts` plays the new case through both
   gates, the cutscene trigger and the solution.
 - Report: `SECOND-CASE-REPORT.md`.
-- PR: pending.
+- PR: https://github.com/ivohtanev/investigation-game/pull/7.
 
 ## Remaining
 

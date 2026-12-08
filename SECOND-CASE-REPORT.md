@@ -7,7 +7,7 @@ which case to start from the main menu. The case is original fiction written for
 this repository; no external script or transcript was used.
 
 Branch: `feature/second-case-and-selection`
-Pull request: pending
+Pull request: https://github.com/ivohtanev/investigation-game/pull/7
 
 ## 1. Case selection on the start screen
 
