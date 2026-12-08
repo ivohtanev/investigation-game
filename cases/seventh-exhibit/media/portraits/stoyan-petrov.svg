@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 1024" role="img" aria-label="Placeholder portrait of Stoyan Petrov">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#252a33"/>
+      <stop offset="1" stop-color="#0d0f13"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#d6a756" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#d6a756" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="768" height="1024" fill="url(#bg)"/>
+  <rect width="768" height="1024" fill="url(#light)"/>
+  <path d="M104 1024c30-240 122-352 280-372 158 20 250 132 280 372z" fill="#1d2a3a"/>
+  <path d="M310 650h148l-16 148-58 56-58-56z" fill="#c1a184"/>
+  <ellipse cx="384" cy="414" rx="128" ry="166" fill="#c1a184"/>
+  <path d="M256 380c0-124 58-186 128-186s128 62 128 186c0 22-8 24-18 4-20-38-54-56-110-56s-90 18-110 56c-10 20-18 18-18-4z" fill="#5b4a3a" opacity="0.35"/>
+  <path d="M314 470c10 18 24 30 38 36M454 470c-10 18-24 30-38 36" stroke="#8d735c" stroke-width="8" fill="none"/>
+  <path d="M320 540c24 16 52 18 80 4" stroke="#4a3a30" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M334 430c14 8 28 8 42 1M396 431c14 7 28 7 42-1" stroke="#2a211a" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M292 700l92 80 92-80" stroke="#c8cdd4" stroke-width="16" fill="none"/>
+  <path d="M384 780v108" stroke="#141a22" stroke-width="14"/>
+  <rect x="260" y="760" width="70" height="26" rx="4" fill="#d6a756"/>
+  <rect x="438" y="760" width="70" height="26" rx="4" fill="#d6a756"/>
+</svg>

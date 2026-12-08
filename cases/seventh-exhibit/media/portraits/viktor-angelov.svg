@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 1024" role="img" aria-label="Placeholder portrait of Viktor Angelov">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e2a26"/>
+      <stop offset="1" stop-color="#11100e"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#d6a756" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#d6a756" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="768" height="1024" fill="url(#bg)"/>
+  <rect width="768" height="1024" fill="url(#light)"/>
+  <path d="M110 1024c28-236 116-348 274-368 158 20 246 132 274 368z" fill="#1c1b1a"/>
+  <path d="M310 650h148l-16 148-58 56-58-56z" fill="#c8ab8f"/>
+  <ellipse cx="384" cy="410" rx="126" ry="164" fill="#c8ab8f"/>
+  <path d="M258 392c0-132 56-198 126-198s126 66 126 198c0 20-8 26-18 8-20-36-54-56-108-56s-88 20-108 56c-10 18-18 12-18-8z" fill="#6b6a67"/>
+  <path d="M300 470c20 58 48 92 84 92s64-34 84-92c-18 82-48 122-84 122s-66-40-84-122z" fill="#8b8a86"/>
+  <path d="M330 424c14 8 28 8 42 1M396 425c14 7 28 7 42-1" stroke="#2a211a" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M350 546c22 8 46 8 68 0" stroke="#6b4a42" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M300 690l84 74 84-74" stroke="#e6e0d4" stroke-width="18" fill="none"/>
+  <path d="M384 764v120" stroke="#3c2d22" stroke-width="16"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 1024" role="img" aria-label="Placeholder portrait of Nikola Vranchev">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26302e"/>
+      <stop offset="1" stop-color="#0e1211"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#d6a756" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#d6a756" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="768" height="1024" fill="url(#bg)"/>
+  <rect width="768" height="1024" fill="url(#light)"/>
+  <path d="M104 1024c30-240 122-352 280-372 158 20 250 132 280 372z" fill="#e4e0d6"/>
+  <path d="M310 650h148l-16 148-58 56-58-56z" fill="#d2b79d"/>
+  <ellipse cx="384" cy="412" rx="126" ry="164" fill="#d2b79d"/>
+  <path d="M258 396c0-134 56-198 126-198s126 64 126 198c0 20-8 24-18 8-20-36-54-54-108-54s-88 18-108 54c-10 16-18 12-18-8z" fill="#4a3527"/>
+  <path d="M300 470c20 56 48 88 84 88s64-32 84-88c-18 80-48 118-84 118s-66-38-84-118z" fill="#5c4433"/>
+  <g fill="none" stroke="#1d1a17" stroke-width="10">
+    <circle cx="336" cy="430" r="34"/>
+    <circle cx="432" cy="430" r="34"/>
+    <path d="M370 428h28"/>
+    <path d="M302 424h-18M466 424h18"/>
+  </g>
+  <path d="M352 544c20 8 44 8 64 0" stroke="#6b4a42" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M292 690l92 86 92-86" stroke="#9aa3a0" stroke-width="16" fill="none"/>
+  <path d="M384 776v112" stroke="#8d9693" stroke-width="14"/>
+  <rect x="480" y="820" width="110" height="70" rx="10" fill="#c9c3b6"/>
+  <path d="M490 840h90M490 858h90" stroke="#8b8578" stroke-width="5"/>
+</svg>

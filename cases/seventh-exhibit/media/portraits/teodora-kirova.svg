@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 1024" role="img" aria-label="Placeholder portrait of Teodora Kirova">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#332a2a"/>
+      <stop offset="1" stop-color="#120f0f"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#d6a756" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#d6a756" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="768" height="1024" fill="url(#bg)"/>
+  <rect width="768" height="1024" fill="url(#light)"/>
+  <path d="M116 1024c28-234 116-346 268-366 152 20 240 132 268 366z" fill="#2c3226"/>
+  <path d="M314 650h140l-14 146-56 56-56-56z" fill="#e0c6ac"/>
+  <ellipse cx="384" cy="412" rx="122" ry="160" fill="#e0c6ac"/>
+  <path d="M262 416c0-150 54-212 122-212s122 62 122 212c0 46-8 64-18 30-14-46-50-76-104-76s-90 30-104 76c-10 34-18 16-18-30z" fill="#7a3a22"/>
+  <path d="M238 520c-14 100-8 168 18 210-44-24-64-92-52-172z" fill="#7a3a22"/>
+  <path d="M530 520c14 100 8 168-18 210 44-24 64-92 52-172z" fill="#7a3a22"/>
+  <path d="M332 432c14 8 28 8 42 1M396 433c14 7 28 7 42-1" stroke="#2a211a" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M360 514c16 8 32 8 48 0" stroke="#8a4f48" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M300 700l84 74 84-74" stroke="#d8d2c2" stroke-width="16" fill="none"/>
+  <path d="M384 774v-80" stroke="#b08a52" stroke-width="6"/>
+  <rect x="352" y="694" width="64" height="44" rx="4" fill="#e8e2d2" stroke="#7a6338" stroke-width="4"/>
+</svg>
