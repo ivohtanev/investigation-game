@@ -289,6 +289,7 @@ export const caseManifestSchema = z.object({
     startUrl: z.string().min(1).optional(),
   }),
   solutionId: idSchema.optional(),
+  bookmarks: z.array(linkSchema).optional(),
   bundle: z
     .object({
       file: z.string().min(1),

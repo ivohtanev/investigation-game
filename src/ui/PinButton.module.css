@@ -3,15 +3,16 @@
   align-items: center;
   gap: 0.4em;
   padding: 0.45em 0.9em;
-  border: 1px solid var(--color-accent);
+  border: 1px solid rgba(214, 167, 86, 0.7);
   border-radius: 999px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
+  background: #2b2218;
+  color: #f7e3b8;
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
   animation: pin-pulse 2.4s ease-in-out infinite;
   transition:
     background 160ms ease,
@@ -30,14 +31,14 @@
   width: 1.35em;
   height: 1.35em;
   border-radius: 50%;
-  background: rgba(214, 167, 86, 0.22);
+  background: rgba(214, 167, 86, 0.28);
   font-size: 0.95em;
   line-height: 1;
 }
 
 .button:hover {
-  background: rgba(214, 167, 86, 0.32);
-  box-shadow: 0 4px 14px rgba(214, 167, 86, 0.28);
+  background: #3b2f20;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   transform: translateY(-1px);
 }
 
@@ -49,11 +50,11 @@
 @keyframes pin-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(214, 167, 86, 0.36);
+    box-shadow: 0 0 0 0 rgba(214, 167, 86, 0.5);
   }
 
   50% {
-    box-shadow: 0 0 0 0.4rem rgba(214, 167, 86, 0);
+    box-shadow: 0 0 0 0.35rem rgba(214, 167, 86, 0);
   }
 }
 

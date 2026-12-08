@@ -22,6 +22,7 @@ import {
   type WebPage,
 } from '../src/domain/content/schemas.ts'
 import { storyBundleSchema, type StoryBundle } from '../src/domain/content/storySchemas.ts'
+import { findWebPageInList } from '../src/domain/discovery/url.ts'
 import { FACT_TYPES } from '../src/domain/game/terminology.ts'
 import { INERT_READING_FACTS } from '../src/domain/game/types.ts'
 import { collectEvidence, type Evidence } from '../src/domain/investigation/evidence.ts'
@@ -357,6 +358,14 @@ export async function validateCase(caseDir: string): Promise<CaseValidation> {
     }
     await checkFigureAssets(caseDir, file, page.body, issues)
     checkBodyDirectives(file, page.body)
+  }
+
+  for (const bookmark of manifest?.bookmarks ?? []) {
+    if (!findWebPageInList(pages, bookmark.url)) {
+      issues.push(
+        `case.json: bookmark "${bookmark.label}" points to unknown page "${bookmark.url}"`,
+      )
+    }
   }
 
   const checkEffectReferences = (file: string, effect: StoryEffect) => {

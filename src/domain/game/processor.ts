@@ -1,9 +1,12 @@
 import { assertNever } from '@/lib/assert'
 import { createEventLog, type EventLog } from '@/lib/eventLog'
 import { connectionKey, emailKey } from '@/lib/ids'
+import { defaultEvidencePosition } from '@/domain/investigation/position'
+import { normalizeWebUrl } from '@/domain/discovery/url'
 import type { NavigationEffectType } from './terminology'
 import {
   createInitialGameState,
+  type BrowserBookmark,
   type CommandSource,
   type Connection,
   type Effect,
@@ -163,6 +166,7 @@ export function applyCommand(
         state,
         {
           browser: {
+            ...state.browser,
             visitedUrls: visited
               ? state.browser.visitedUrls
               : [...state.browser.visitedUrls, command.url],
@@ -177,6 +181,50 @@ export function applyCommand(
           },
         ],
       )
+    }
+
+    case 'BOOKMARK_URL': {
+      const key = normalizeWebUrl(command.url)
+      if (!key) {
+        return noChange(state)
+      }
+
+      const existingIndex = state.browser.bookmarks.findIndex(
+        (bookmark) => normalizeWebUrl(bookmark.url) === key,
+      )
+      if (existingIndex === -1) {
+        const bookmark: BrowserBookmark = {
+          url: command.url,
+          label: command.label?.trim() || command.url,
+          ...(command.siteName ? { siteName: command.siteName } : {}),
+        }
+        return change(
+          state,
+          { browser: { ...state.browser, bookmarks: [...state.browser.bookmarks, bookmark] } },
+          [{ type: 'BOOKMARK_ADDED', url: command.url }],
+        )
+      }
+
+      const existing = state.browser.bookmarks[existingIndex]
+      if (!existing) {
+        return noChange(state)
+      }
+
+      const label = command.label?.trim() || existing.label
+      const siteName = command.siteName ?? existing.siteName
+      if (label === existing.label && siteName === existing.siteName) {
+        return noChange(state)
+      }
+
+      const bookmarks = [...state.browser.bookmarks]
+      bookmarks[existingIndex] = {
+        url: existing.url,
+        label,
+        ...(siteName ? { siteName } : {}),
+      }
+      return change(state, { browser: { ...state.browser, bookmarks } }, [
+        { type: 'BOOKMARK_ADDED', url: existing.url },
+      ])
     }
 
     case 'PLAY_AUDIO': {
@@ -301,18 +349,38 @@ export function applyCommand(
     }
 
     case 'ADD_EVIDENCE': {
-      if (state.investigation.evidenceIds.includes(command.evidenceId)) {
+      const alreadyAdded = state.investigation.evidenceIds.includes(command.evidenceId)
+      const existingPin = state.investigation.pinned.find(
+        (pin) => pin.evidenceId === command.evidenceId,
+      )
+      if (alreadyAdded && existingPin) {
         return noChange(state)
       }
+
+      const evidenceIds = alreadyAdded
+        ? state.investigation.evidenceIds
+        : [...state.investigation.evidenceIds, command.evidenceId]
+      const pinned = existingPin
+        ? state.investigation.pinned
+        : [
+            ...state.investigation.pinned,
+            {
+              evidenceId: command.evidenceId,
+              ...defaultEvidencePosition(state.investigation.pinned.length),
+            },
+          ]
+      const facts: GameFact[] = []
+      if (!alreadyAdded) {
+        facts.push({ type: 'EVIDENCE_ADDED', evidenceId: command.evidenceId })
+      }
+      if (!existingPin) {
+        facts.push({ type: 'EVIDENCE_PINNED', evidenceId: command.evidenceId })
+      }
+
       return change(
         state,
-        {
-          investigation: {
-            ...state.investigation,
-            evidenceIds: [...state.investigation.evidenceIds, command.evidenceId],
-          },
-        },
-        [{ type: 'EVIDENCE_ADDED', evidenceId: command.evidenceId }],
+        { investigation: { ...state.investigation, evidenceIds, pinned } },
+        facts,
       )
     }
 

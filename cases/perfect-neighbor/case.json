@@ -14,5 +14,15 @@
     "introSceneId": "intro",
     "outroSceneId": "outro"
   },
+  "bookmarks": [
+    {
+      "label": "Окръжни архиви на Бел",
+      "url": "https://records.bellcounty.example"
+    },
+    {
+      "label": "Бел Кънтри Хералд",
+      "url": "https://bellcounty-herald.example"
+    }
+  ],
   "solutionId": "solution-perfect-neighbor"
 }

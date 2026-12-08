@@ -1,5 +1,7 @@
 ---
 url: "https://records.bellcounty.example/property/4b-marsh"
+aliases:
+  - "https://records.bellcounty.example/property"
 title: "Имот: „Мейпъл Крийк“, сграда 4, ап. 4Б"
 site:
   name: "Окръжни архиви на Бел"

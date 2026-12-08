@@ -1,5 +1,7 @@
 ---
 url: "https://bellcounty-herald.example/2023/06/02/shooting-4b"
+aliases:
+  - "https://bellcounty-herald.example"
 title: "Стрелба в „Мейпъл Крийк“: съседка твърди, че се е защитавала"
 site:
   name: "Бел Кънтри Хералд"

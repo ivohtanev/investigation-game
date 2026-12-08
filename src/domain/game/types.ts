@@ -28,6 +28,12 @@ export type PinnedEvidence = {
   y: number
 }
 
+export type BrowserBookmark = {
+  url: string
+  label: string
+  siteName?: string
+}
+
 export type GateAttempt = {
   gateId: string
   username?: string
@@ -51,6 +57,7 @@ export type GameCommandPayload =
   | { type: 'READ_DOCUMENT'; documentId: string }
   | { type: 'OPEN_EMAIL'; threadId: string; messageId: string }
   | { type: 'OPEN_URL'; url: string; pageId?: string }
+  | { type: 'BOOKMARK_URL'; url: string; label?: string; siteName?: string }
   | { type: 'PLAY_AUDIO'; audioId: string }
   | { type: 'RECORD_APP_OPEN'; appId: string }
   // player intents (активни проверки и свободна дъска)
@@ -78,6 +85,7 @@ export type GameFact =
   | { type: 'DOCUMENT_READ'; documentId: string }
   | { type: 'EMAIL_READ'; threadId: string; messageId: string }
   | { type: 'URL_OPENED'; url: string; pageId?: string }
+  | { type: 'BOOKMARK_ADDED'; url: string }
   | { type: 'AUDIO_PLAYED'; audioId: string }
   | { type: 'APP_OPENED'; appId: string }
   | { type: 'GATE_SOLVED'; gateId: string }
@@ -163,6 +171,7 @@ export type GameState = {
 
   browser: {
     visitedUrls: string[]
+    bookmarks: BrowserBookmark[]
     currentUrl?: string
   }
 
@@ -204,6 +213,7 @@ export function createInitialGameState(caseId: string | null = null): GameState 
     },
     browser: {
       visitedUrls: [],
+      bookmarks: [],
     },
     mailbox: {
       receivedThreads: [],

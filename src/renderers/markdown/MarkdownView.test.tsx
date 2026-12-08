@@ -78,15 +78,28 @@ describe('MarkdownView', () => {
     expect(container.textContent).toContain('Субтитри')
   })
 
-  it('adds authored evidence to the board only after an explicit action', async () => {
+  it('pins authored evidence to the board after an explicit action', async () => {
     useGameStore.getState().reset('demo')
     renderMarkdown(':::evidence{id="ev-note" title="Бележка"}\nОписание.\n:::')
 
     expect(useGameStore.getState().game.investigation.evidenceIds).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: 'Добави към дъската' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Закачи на дъската' }))
 
-    expect(await screen.findByText('Добавено на дъската')).toBeInTheDocument()
+    expect(await screen.findByText('Закачено на дъската')).toBeInTheDocument()
     expect(useGameStore.getState().game.investigation.evidenceIds).toEqual(['ev-note'])
+    expect(useGameStore.getState().game.investigation.pinned).toEqual([
+      expect.objectContaining({ evidenceId: 'ev-note' }),
+    ])
+  })
+
+  it('records a rendered web link as a browser bookmark', () => {
+    useGameStore.getState().reset('demo')
+
+    renderMarkdown('Виж [статията](https://example.com/news).')
+
+    expect(useGameStore.getState().game.browser.bookmarks).toEqual([
+      { url: 'https://example.com/news', label: 'статията' },
+    ])
   })
 
   it('redacts content until its condition is satisfied', () => {

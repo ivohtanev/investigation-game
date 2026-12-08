@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
-import type { Evidence } from '@/domain/investigation/evidence'
-import { PinButton } from '@/ui/PinButton'
 import styles from './EvidenceBoard.module.css'
 
 type EvidenceBoardProps = {
@@ -13,6 +11,10 @@ type DragPosition = {
   evidenceId: string
   x: number
   y: number
+}
+
+type BoardItem = {
+  id: string
 }
 
 type DragSession = {
@@ -33,7 +35,6 @@ type DragSession = {
   lastY: number
 }
 
-const COLUMNS = 3
 const CARD_MARGIN = 0.5
 const DRAG_THRESHOLD = 4
 const CLICK_SUPPRESS_MS = 250
@@ -49,12 +50,11 @@ function clamp(value: number, min: number, max: number): number {
  * A free-form cork board (ARCHITECTURE §12.1).
  *
  * The board is a thinking tool, not a checklist: it never marks a connection as
- * correct or wrong. Evidence only appears after the player adds it from a
- * document; pinning and connecting are explicit player actions.
+ * correct or wrong. Evidence appears on the board as soon as the player adds it
+ * from a document, and it stays pinned; connecting cards is an explicit action.
  */
 export function EvidenceBoard({ onClose }: EvidenceBoardProps) {
   const { evidenceById } = useCaseContent()
-  const evidenceIds = useGameStore((state) => state.game.investigation.evidenceIds)
   const pinned = useGameStore((state) => state.game.investigation.pinned)
   const connections = useGameStore((state) => state.game.investigation.connections)
   const dispatch = useGameStore((state) => state.dispatch)
@@ -66,12 +66,6 @@ export function EvidenceBoard({ onClose }: EvidenceBoardProps) {
   const cleanupDragRef = useRef<(() => void) | null>(null)
   const suppressClickRef = useRef(false)
   const suppressTimerRef = useRef<number | null>(null)
-
-  const evidence = evidenceIds
-    .map((id) => evidenceById?.get(id))
-    .filter((item): item is Evidence => item !== undefined)
-  const pinnedIds = new Set(pinned.map((pin) => pin.evidenceId))
-  const unpinned = evidence.filter((item) => !pinnedIds.has(item.id))
 
   const positionOf = (evidenceId: string) => {
     if (drag?.evidenceId === evidenceId) {
@@ -169,14 +163,7 @@ export function EvidenceBoard({ onClose }: EvidenceBoardProps) {
     [],
   )
 
-  const pinEvidence = (item: Evidence) => {
-    const index = pinned.length
-    const x = clamp(18 + (index % COLUMNS) * 30, 4, 96)
-    const y = clamp(24 + Math.floor(index / COLUMNS) * 27, 4, 96)
-    dispatch({ type: 'PIN_EVIDENCE', evidenceId: item.id, x, y, source: 'player' })
-  }
-
-  const selectEvidence = (item: Evidence) => {
+  const selectEvidence = (item: BoardItem) => {
     if (suppressClickRef.current) {
       return
     }
@@ -200,7 +187,7 @@ export function EvidenceBoard({ onClose }: EvidenceBoardProps) {
     setSelectedId(null)
   }
 
-  const startDrag = (event: ReactPointerEvent<HTMLElement>, item: Evidence) => {
+  const startDrag = (event: ReactPointerEvent<HTMLElement>, item: BoardItem) => {
     if (event.button !== 0) {
       return
     }
@@ -363,122 +350,91 @@ export function EvidenceBoard({ onClose }: EvidenceBoardProps) {
           </p>
         </div>
 
-        <div className={styles.layout}>
-          <div ref={boardRef} className={styles.board}>
-            {pins.size === 0 && (
-              <p className={styles.boardEmpty}>Закачете улика от списъка, за да започнете.</p>
-            )}
+        <div ref={boardRef} className={styles.board}>
+          {pins.size === 0 && (
+            <p className={styles.boardEmpty}>
+              Закачете улика от документ, за да я видите на дъската.
+            </p>
+          )}
 
-            <svg
-              className={styles.threads}
-              viewBox={`0 0 ${boardWidth} ${boardHeight}`}
-              preserveAspectRatio="none"
-              aria-hidden="true"
-            >
-              {threads.map((thread) => (
-                <g key={thread.connection.id}>
-                  <line
-                    x1={thread.x1}
-                    y1={thread.y1}
-                    x2={thread.x2}
-                    y2={thread.y2}
-                    className={styles.thread}
-                  />
-                  <polygon
-                    points="-7,-4.5 7,0 -7,4.5"
-                    transform={`translate(${thread.arrowX} ${thread.arrowY}) rotate(${thread.angle})`}
-                    className={styles.threadArrow}
-                  />
-                </g>
-              ))}
-            </svg>
-
+          <svg
+            className={styles.threads}
+            viewBox={`0 0 ${boardWidth} ${boardHeight}`}
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
             {threads.map((thread) => (
-              <button
-                key={thread.connection.id}
-                type="button"
-                className={styles.removeThread}
-                style={{
-                  left: `${(thread.midX / boardWidth) * 100}%`,
-                  top: `${(thread.midY / boardHeight) * 100}%`,
-                }}
-                aria-label={`Премахни връзката между „${thread.fromTitle}“ и „${thread.toTitle}“`}
-                title="Премахни връзката"
-                onClick={() =>
-                  dispatch({
-                    type: 'REMOVE_CONNECTION',
-                    connectionId: thread.connection.id,
-                    source: 'player',
-                  })
-                }
-              >
-                <span aria-hidden="true">×</span>
-              </button>
+              <g key={thread.connection.id}>
+                <line
+                  x1={thread.x1}
+                  y1={thread.y1}
+                  x2={thread.x2}
+                  y2={thread.y2}
+                  className={styles.thread}
+                />
+                <polygon
+                  points="-7,-4.5 7,0 -7,4.5"
+                  transform={`translate(${thread.arrowX} ${thread.arrowY}) rotate(${thread.angle})`}
+                  className={styles.threadArrow}
+                />
+              </g>
             ))}
+          </svg>
 
-            {pinned.map((pin) => {
-              const item = evidenceById?.get(pin.evidenceId)
-              const position = positionOf(pin.evidenceId)
-              if (!item || !position) {
-                return null
+          {threads.map((thread) => (
+            <button
+              key={thread.connection.id}
+              type="button"
+              className={styles.removeThread}
+              style={{
+                left: `${(thread.midX / boardWidth) * 100}%`,
+                top: `${(thread.midY / boardHeight) * 100}%`,
+              }}
+              aria-label={`Премахни връзката между „${thread.fromTitle}“ и „${thread.toTitle}“`}
+              title="Премахни връзката"
+              onClick={() =>
+                dispatch({
+                  type: 'REMOVE_CONNECTION',
+                  connectionId: thread.connection.id,
+                  source: 'player',
+                })
               }
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+          ))}
 
-              return (
-                <article
-                  key={pin.evidenceId}
-                  className={styles.card}
-                  data-selected={selectedId === pin.evidenceId || undefined}
-                  data-dragging={drag?.evidenceId === pin.evidenceId || undefined}
-                  style={{ left: `${position.x}%`, top: `${position.y}%` }}
-                  onPointerDown={(event) => startDrag(event, item)}
+          {pinned.map((pin) => {
+            const item = evidenceById?.get(pin.evidenceId)
+            const position = positionOf(pin.evidenceId)
+            if (!item || !position) {
+              return null
+            }
+
+            return (
+              <article
+                key={pin.evidenceId}
+                className={styles.card}
+                data-selected={selectedId === pin.evidenceId || undefined}
+                data-dragging={drag?.evidenceId === pin.evidenceId || undefined}
+                style={{ left: `${position.x}%`, top: `${position.y}%` }}
+                onPointerDown={(event) => startDrag(event, item)}
+              >
+                <span className={styles.grip} aria-hidden="true">
+                  ⠿
+                </span>
+                <button
+                  type="button"
+                  className={styles.cardBody}
+                  aria-pressed={selectedId === pin.evidenceId}
+                  onClick={() => selectEvidence(item)}
                 >
-                  <span className={styles.grip} aria-hidden="true">
-                    ⠿
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.cardBody}
-                    aria-pressed={selectedId === pin.evidenceId}
-                    onClick={() => selectEvidence(item)}
-                  >
-                    <span className={styles.cardTitle}>{item.title}</span>
-                    <span className={styles.cardSummary}>{item.summary}</span>
-                  </button>
-                </article>
-              )
-            })}
-          </div>
-
-          <aside className={styles.sidebar} aria-label="Неподредени улики">
-            <section>
-              <h2 className={styles.sectionTitle}>
-                Неподредени
-                {unpinned.length > 0 && <span className={styles.count}>{unpinned.length}</span>}
-              </h2>
-              {unpinned.length === 0 ? (
-                <p className={styles.empty}>Няма нови улики.</p>
-              ) : (
-                <>
-                  <p className={styles.trayHint}>
-                    Натиснете „Закачи“, за да поставите уликата на дъската.
-                  </p>
-                  <ul className={styles.tray}>
-                    {unpinned.map((item) => (
-                      <li key={item.id} className={styles.trayItem}>
-                        <div className={styles.trayInfo}>
-                          <p className={styles.trayTitle}>{item.title}</p>
-                          <p className={styles.traySummary}>{item.summary}</p>
-                        </div>
-                        <PinButton size="lg" onClick={() => pinEvidence(item)}>
-                          Закачи
-                        </PinButton>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
-          </aside>
+                  <span className={styles.cardTitle}>{item.title}</span>
+                  <span className={styles.cardSummary}>{item.summary}</span>
+                </button>
+              </article>
+            )
+          })}
         </div>
       </section>
     </div>

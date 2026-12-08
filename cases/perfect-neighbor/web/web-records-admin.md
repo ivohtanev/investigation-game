@@ -1,5 +1,7 @@
 ---
 url: "https://records.bellcounty.example/incident/2023-0602-4b/admin"
+aliases:
+  - "https://records.bellcounty.example/admin"
 title: "Вътрешен архив: Инцидент 2023-0602-4B"
 site:
   name: "Окръжни архиви на Бел — Админ"

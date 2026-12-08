@@ -56,6 +56,18 @@ describe('applyCommand / GameEngine', () => {
     expect(result.state.investigation.connections).toEqual([])
   })
 
+  it('добавя уликата директно на дъската', () => {
+    const engine = new GameEngine()
+
+    const result = engine.dispatch({ type: 'ADD_EVIDENCE', evidenceId: 'ev-a' })
+
+    expect(result.facts).toEqual([
+      { type: 'EVIDENCE_ADDED', evidenceId: 'ev-a' },
+      { type: 'EVIDENCE_PINNED', evidenceId: 'ev-a' },
+    ])
+    expect(result.state.investigation.pinned).toEqual([{ evidenceId: 'ev-a', x: 18, y: 24 }])
+  })
+
   it('pin-ва само добавена улика', () => {
     const engine = new GameEngine()
     const missing = engine.dispatch({ type: 'PIN_EVIDENCE', evidenceId: 'ev-a', x: 10, y: 20 })
@@ -66,6 +78,37 @@ describe('applyCommand / GameEngine', () => {
 
     expect(result.state.investigation.pinned).toEqual([{ evidenceId: 'ev-a', x: 10, y: 20 }])
     expect(result.facts).toEqual([{ type: 'EVIDENCE_PINNED', evidenceId: 'ev-a' }])
+  })
+
+  it('добавя отметка веднъж и обогатява заглавието при повторно откриване', () => {
+    const engine = new GameEngine()
+
+    const first = engine.dispatch({
+      type: 'BOOKMARK_URL',
+      url: 'https://records.example',
+      label: 'Архив',
+      siteName: 'Окръжни архиви',
+    })
+
+    expect(first.facts).toEqual([{ type: 'BOOKMARK_ADDED', url: 'https://records.example' }])
+    expect(first.state.browser.bookmarks).toEqual([
+      { url: 'https://records.example', label: 'Архив', siteName: 'Окръжни архиви' },
+    ])
+
+    const duplicate = engine.dispatch({
+      type: 'BOOKMARK_URL',
+      url: 'HTTPS://RECORDS.EXAMPLE/',
+      label: 'Окръжни архиви на Бел',
+    })
+
+    expect(duplicate.facts).toEqual([{ type: 'BOOKMARK_ADDED', url: 'https://records.example' }])
+    expect(duplicate.state.browser.bookmarks).toEqual([
+      {
+        url: 'https://records.example',
+        label: 'Окръжни архиви на Бел',
+        siteName: 'Окръжни архиви',
+      },
+    ])
   })
 
   it('START_CASE рестартира state-а при различен случай', () => {

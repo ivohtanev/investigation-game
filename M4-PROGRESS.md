@@ -43,9 +43,11 @@ intentionally in memory until M5.
 ### 2.2 Adding evidence is explicit
 
 - `MarkdownView` renders an authored evidence block with a
-  „Добави към дъската“ button when the ID exists in the catalogue.
-- The button dispatches `ADD_EVIDENCE`; after that it shows
-  „Добавено на дъската“.
+  „Закачи на дъската“ button when the ID exists in the catalogue.
+- The button dispatches `ADD_EVIDENCE`, which adds and pins the evidence in one
+  step; the block then shows „Закачено на дъската“.
+- There is no second pin step inside the board, and pinned evidence stays
+  pinned permanently.
 - Reading a document still never adds evidence. Content effects may add
   evidence (the demo admin gate adds `ev-chain`).
 
@@ -54,13 +56,14 @@ intentionally in memory until M5.
 `src/desk/board/EvidenceBoard.tsx`
 
 - Opened from the desk „Дъска“ hotspot.
-- Unpinned evidence stays in a side tray; „Закачи“ pins it at a deterministic
-  position.
-- Pinned cards can be dragged with a dedicated handle; positions are stored as
-  percentages through `PIN_EVIDENCE`.
+- Evidence appears on the board as soon as it is added from a document; the
+  unpinned tray and board-side „Закачи“ action were removed.
+- Pinned cards can be dragged from any point on the card; positions are stored
+  as percentages through `PIN_EVIDENCE` and clamped inside the board.
 - Selecting one card and then another dispatches `CONNECT_EVIDENCE`; the board
-  draws free-form threads between pin centres.
-- Connections are listed in the sidebar and can be removed.
+  draws free-form threads between pin centres with arrowheads.
+- Each connection can be removed through an inline X control on the thread;
+  there is no separate connections list.
 - There is deliberately no correct/wrong indicator and no deduction popup.
 - The board is a thinking tool, not a checklist: no completion state or counter.
 
@@ -121,6 +124,22 @@ intentionally in memory until M5.
   evidence block for the board.
 - The demo already contained five evidence blocks in documents and pages.
 
+### 2.8 Browser bookmarks
+
+`src/phone/apps/browser/`
+
+- `BOOKMARK_URL` / `BOOKMARK_ADDED` record main sites and discovered links in
+  `GameState.browser.bookmarks`.
+- The case manifest seeds two short main-site bookmarks through `bookmarks`.
+- Opening a page bookmarks it and its link metadata; opening an email thread
+  bookmarks its message links. Repeated discoveries are de-duplicated.
+- The browser start screen shows a „Отметки“ shelf with compact addresses
+  (no `https://`), so main sites are easy to type and click.
+- Deep links resolve to the same page as the authored main-site bookmark, so
+  the short main-site address wins instead of duplicating the entry.
+- Web pages gained root/domain `aliases` for the main sites; the validator
+  rejects manifest bookmarks that point to unknown pages.
+
 ## 3. Validator changes
 
 `scripts/validateCase.ts`
@@ -146,9 +165,12 @@ New coverage:
 - `SUBMIT_SOLUTION` rejection, acceptance, outro start, idempotency and missing
   validator.
 - Investigation provider installing the validator.
-- Evidence board pinning, connecting, removing and Escape close.
+- Evidence board pinning, connecting, removing, dragging and Escape close.
+- Direct add-and-pin flow, including the Markdown CTA and the processor facts.
 - Solution form disabled state, neutral rejection and acceptance.
-- Markdown evidence button adding an item to the board.
+- Markdown evidence button adding and pinning an item in one action.
+- Browser bookmark merging, compact addresses and the authored/discovered
+  bookmark shelf.
 - Loader coverage for evidence and solution; schema tests for `CaseSolution`.
 
 ## 5. Quality gates
@@ -161,14 +183,14 @@ All pass:
 - `npm run typecheck`
 - `npm run lint`
 - `npm run format:check`
-- `npm test` — 137 tests
-- `npm run build` — main bundle 247.62 KB gzip (budget ~250 KB)
+- `npm test` — 148 tests
+- `npm run build` — main bundle 248.81 KB gzip (budget ~250 KB)
 
 ## 6. Known limitations / follow-ups
 
 - Board and solution attempts are memory-only until M5 persistence.
-- Drag uses pointer events; keyboard users can pin from the tray and connect via
-  card buttons, but keyboard repositioning of pins is not implemented yet.
+- Drag uses pointer events; keyboard users can select and connect cards, but
+  keyboard repositioning of pins is not implemented yet.
 - `wrongAnswerPolicy` accepts `neutral | retry | partial`; only `neutral` is
   implemented, which is the MVP requirement.
 - Text answers use normalization, not fuzzy matching.

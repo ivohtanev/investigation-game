@@ -13,8 +13,8 @@ Open `http://localhost:5173/` → **Стартирай** → **Нов случа
 ## Complete the investigation
 
 1. **Desk → Папка**
-   - `Служебна бележка` → **Добави към дъската** (`ev-door`).
-   - `Доклад от местопроизшествието` → same `ev-door` is already on the board; the redacted note stays hidden.
+   - `Служебна бележка` → **Закачи на дъската** (`ev-door`); it appears on the board immediately.
+   - `Доклад от местопроизшествието` → the same `ev-door` is already pinned; the redacted note stays hidden.
    - `Входната врата след изстрелите` → add `ev-photo-door`.
    - `Полето между сградите` → photo and figure only.
 
@@ -28,17 +28,20 @@ Open `http://localhost:5173/` → **Стартирай** → **Нов случа
    - `Показания на съседката` → add `ev-statement-time`.
 
 4. **Телефон → Браузър**
-   - Open `https://records.bellcounty.example/incident/2023-0602-4b` → public report; the archivist note says the internal transcript is missing.
-   - Open `https://records.bellcounty.example/incident/2023-0602-4b/admin` → gate.
+   - The start screen shows two bookmarked main sites with short addresses: `records.bellcounty.example` and `bellcounty-herald.example`.
+   - Open the Herald article from the briefing email; the browser bookmarks the discovered page.
+   - Open `https://records.bellcounty.example/incident/2023-0602-4b` (or just `records.bellcounty.example`) → public report; the archivist note says the internal transcript is missing.
+   - Open `https://records.bellcounty.example/incident/2023-0602-4b/admin` (or `records.bellcounty.example/admin`) → gate.
    - Username `wade`, password `2054-4b` (first call 20:54 + apartment 4b). Wrong data gives a neutral error.
    - Success reveals the hidden document, adds `ev-chain`, and unlocks the redacted paragraph.
+   - Return to the browser start screen: every page/link discovered above is bookmarked, while undiscovered addresses are not listed.
 
 5. **Desk → Папка**
    - Read `Скрита бележка на диспечера (21:01)`.
    - `Доклад от местопроизшествието` now shows the previously redacted note.
 
 6. **Desk → Дъска**
-   - Pin all five evidence items, drag them, select two cards to connect, remove a connection.
+   - All added evidence is already pinned. Drag cards from any point, select two cards to connect, and remove a connection with its inline X.
    - The board never marks connections as correct or wrong.
 
 7. **Desk → Папка → Заключение**
@@ -73,5 +76,5 @@ If the audio file is missing, `case:validate` reports `missing asset`; at runtim
 - Desk `Снимки` hotspot is disabled.
 - `Настройки` is a placeholder app.
 - Menu `Продължи` is disabled until M5.
-- The browser intentionally has no bookmarks or list of known URLs.
+- The browser bookmarks only main sites and already discovered links; it never lists undiscovered addresses.
 - No toasts, objectives, unread badges or completion counters.

@@ -75,23 +75,19 @@ describe('EvidenceBoard', () => {
     useGameStore.getState().dispatch({ type: 'ADD_EVIDENCE', evidenceId: 'ev-b' })
   })
 
-  it('pins evidence from the tray and stores its position', () => {
+  it('shows evidence that was pinned when it was added', () => {
     renderBoard()
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
-
     const pinned = useGameStore.getState().game.investigation.pinned
-    expect(pinned).toHaveLength(1)
+    expect(pinned).toHaveLength(2)
     expect(pinned[0]).toMatchObject({ evidenceId: 'ev-a' })
     expect(pinned[0]?.x).toBeGreaterThan(0)
     expect(screen.getByText('Улика А')).toBeInTheDocument()
+    expect(screen.getByText('Улика Б')).toBeInTheDocument()
   })
 
   it('connects two pinned items and allows removing the connection from the board', () => {
     renderBoard()
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
 
     fireEvent.click(screen.getByRole('button', { name: /Улика А/, pressed: false }))
     fireEvent.click(screen.getByRole('button', { name: /Улика Б/, pressed: false }))
@@ -105,7 +101,6 @@ describe('EvidenceBoard', () => {
 
   it('keeps a dragged card inside the board', () => {
     renderBoard()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
 
     const card = screen.getByText('Улика А').closest('article')!
     const board = card.parentElement!
@@ -119,7 +114,9 @@ describe('EvidenceBoard', () => {
     fireEvent.pointerMove(window, { pointerId: 1, clientX: 5000, clientY: -5000 })
     fireEvent.pointerUp(window, { pointerId: 1, clientX: 5000, clientY: -5000 })
 
-    const pinned = useGameStore.getState().game.investigation.pinned[0]
+    const pinned = useGameStore
+      .getState()
+      .game.investigation.pinned.find((pin) => pin.evidenceId === 'ev-a')
     expect(pinned?.x).toBeCloseTo(89.5)
     expect(pinned?.y).toBeCloseTo(5.5)
   })
