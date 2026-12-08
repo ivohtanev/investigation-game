@@ -102,6 +102,26 @@ describe('MarkdownView', () => {
     ])
   })
 
+  it('renders a photo grid of portrait figures', () => {
+    useGameStore.getState().reset('demo')
+    const { container } = renderMarkdown(
+      [
+        '::::photo-grid',
+        ':::figure{src="media/portraits/a.svg" caption="Архив 01"}',
+        ':::',
+        '',
+        ':::figure{src="media/portraits/b.svg" caption="Архив 02"}',
+        ':::',
+        '::::',
+      ].join('\n'),
+    )
+
+    const figures = container.querySelectorAll('figure')
+    expect(figures).toHaveLength(2)
+    expect(container.querySelectorAll('figure img')).toHaveLength(2)
+    expect(figures[0]?.textContent).toContain('Архив 01')
+  })
+
   it('redacts content until its condition is satisfied', () => {
     useGameStore.getState().reset('demo')
     const first = renderMarkdown(':::redact{until="flag:case-opened"}\nСкрито.\n:::')

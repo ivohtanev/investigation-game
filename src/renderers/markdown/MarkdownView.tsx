@@ -39,6 +39,7 @@ const DIRECTIVE_TAGS: Record<string, 'aside' | 'div' | 'figure'> = {
   note: 'aside',
   redact: 'div',
   figure: 'figure',
+  'photo-grid': 'div',
   audio: 'div',
   gate: 'div',
 }
@@ -279,6 +280,10 @@ function MarkdownDiv({ children, className, node: _node, ...props }: DivProps) {
         {children}
       </RedactedBlock>
     )
+  }
+
+  if (directive === 'photo-grid') {
+    return <div className={styles.photoGrid}>{children}</div>
   }
 
   return (
