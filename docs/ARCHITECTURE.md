@@ -1049,7 +1049,8 @@ type SaveGame = {
 
 ## 18. Responsive, достъпност и производителност
 
-- Запазват се изискванията от v0.4: mobile fullscreen телефон / desktop рамка, touch зони ≥ 44×44 px, focus management, keyboard navigation, `prefers-reduced-motion`, начален JS бюджет ≤ ~250 KB gzip.
+- Запазват се изискванията от v0.4: mobile fullscreen телефон / desktop рамка, touch зони ≥ 44×44 px, focus management, keyboard navigation, `prefers-reduced-motion`.
+- **Без твърд бюджет за размер:** играта е локална (Windows/Linux, mobile APK или локален сайт), затова няма максимална цел за bundle size. Съдържанието (документи, аудио, изображения) не се съкращава и не се downscale-ва, за да се пести размер; компресията е по избор.
 - **Достъпност на аудиото (ново):** аудио плеърът е изцяло управляем с клавиатура (Space/Enter за play/pause, стрелки за превъртане), има задължителни `.vtt` субтитри и никога не стартира автоматично (autoplay е забранен).
 
 ---

@@ -41,16 +41,16 @@ forged painting, a blackmail ledger and two protected access points.
 
 | Content       | Perfect Neighbor | Seventh Exhibit |
 | ------------- | ---------------- | --------------- |
-| Documents     | 7                | 15              |
+| Documents     | 7                | 16              |
 | Email threads | 3                | 6               |
 | Web pages     | 4                | 6               |
 | Characters    | 5                | 8               |
 | Gates         | 1                | 2               |
-| Evidence      | 5                | 15              |
+| Evidence      | 5                | 16              |
 | Scenes        | 2                | 3               |
 | Triggers      | 0                | 1               |
 
-The new case also has 15 evidence items, a mid-case cutscene and a six-question
+The new case also has 16 evidence items, a mid-case cutscene and a six-question
 solution instead of three questions.
 
 ### New hero and cast
@@ -88,10 +88,24 @@ Six documents are gated or hidden; the rest are split between desk and phone.
 the whole chain through `GameEngine`: both gates, the trigger, the solution and a
 wrong safe code. This complements the reference checks in the case validator.
 
-### Media
+### Media and character photos
 
-Three authored SVGs: the gallery intro background, the portrait of the unknown
-woman and the storage room.
+Every character now has a `portrait` asset. The placeholders are authored SVGs in
+`media/portraits/`; they render in Contacts, in the story speaker row and in the
+new `doc-photo-lineup.md` photo album. The album uses a new `photo-grid`
+Markdown directive that lays portrait figures out as a compact grid instead of
+full-width images.
+
+The photos are part of the case logic: the guard identifies archive photo 04
+(the only man with glasses and a white lab coat) and excludes photo 08
+(Teodora, long hair). The player matches archive numbers to names in Contacts.
+
+`SEVENTH-EXHIBIT-PHOTOS.md` maps every archive number to a character and
+contains the generation prompts, output specification and replacement steps.
+The final images will be generated manually and swapped in later.
+
+Scene media: three authored SVGs (gallery intro, the unknown woman's portrait
+and the storage room). Optional replacement prompts are in the photo plan.
 
 ## 3. Verification
 
@@ -127,10 +141,11 @@ woman and the storage room.
    be more useful than a per-case test.
 6. **The menu has no offline fallback.** If `index.json` is missing or invalid,
    the player sees an error and a retry button; there is no cached case list.
-7. **The main JS bundle is at the performance budget edge.** The build reports
-   788.71 kB minified / 249.88 kB gzip for the main chunk against the ~250 kB gzip
-   target. This change adds no case content to the JS bundle, but the remaining
-   margin is almost zero.
+7. **There is no hard bundle-size budget by product decision.** The game is a
+   local package (Windows/Linux, mobile APK or local site), so large images,
+   audio and long documents are expected. The Vite chunk-size warning is
+   informational only; content must not be truncated or downscaled to silence
+   it. Compression remains optional.
 8. **Case design documents are outside the repo.** `docs/cases` is gitignored,
    so this report lives at the repository root instead of next to the existing
    case story document.

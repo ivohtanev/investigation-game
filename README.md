@@ -18,6 +18,10 @@ menu lets the player choose between them:
 - `seventh-exhibit` — a larger case with a new investigator, two gates, a
   mid-case cutscene and a six-question solution.
 
+The game is packaged for local use (Windows/Linux, mobile APK or a local web
+build), so there is no hard bundle-size limit: case documents, images and audio
+are not truncated or downscaled to save space.
+
 Next milestone: **M5 Persistence**.
 
 ## Getting started
