@@ -1,0 +1,16 @@
+{
+  "id": "gate-safe",
+  "kind": "passcode",
+  "secret": "0719",
+  "caseSensitive": false,
+  "title": "Сейф в хранилището",
+  "prompt": "Въведете инвентарния номер на експоната, който не фигурира в каталога (само цифрите).",
+  "failureMessage": "Сейфът не се отключи.",
+  "onSuccess": [
+    { "type": "revealDocument", "documentId": "doc-blackmail-ledger" },
+    { "type": "revealDocument", "documentId": "doc-pigment-analysis" },
+    { "type": "revealThread", "threadId": "email-victor-nikola" },
+    { "type": "addEvidence", "evidenceId": "ev-blackmail-payments" },
+    { "type": "setFlag", "flag": "safe-open", "value": true }
+  ]
+}

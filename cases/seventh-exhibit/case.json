@@ -1,0 +1,28 @@
+{
+  "manifestSchemaVersion": 1,
+  "contentSchemaVersion": 2,
+  "id": "seventh-exhibit",
+  "title": "Седмият експонат",
+  "version": "0.1.0",
+  "engine": ">=0.1.0 <1.0.0",
+  "description": "Частен следовател разследва смъртта на собственик на галерия и изчезналата седма картина от изложбата.",
+  "authors": ["Investigation Game"],
+  "defaultLocale": "bg",
+  "locales": ["bg"],
+  "entry": {
+    "deskId": "desk",
+    "introSceneId": "intro",
+    "outroSceneId": "outro"
+  },
+  "bookmarks": [
+    {
+      "label": "Галерия „Корона“",
+      "url": "https://galeria-korona.example/"
+    },
+    {
+      "label": "Форум „Реставрация и анализ“",
+      "url": "https://forum-restavraciya.example/t/anahronistichni-pigmenti/4812"
+    }
+  ],
+  "solutionId": "solution-seventh-exhibit"
+}
