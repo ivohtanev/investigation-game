@@ -15,12 +15,19 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile, onOpenBoard }: DeskScen
   return (
     <section className={styles.stage} aria-label="Бюро">
       <div className={styles.wall} aria-hidden="true" />
-      <div className={styles.board} aria-hidden="true">
-        <span className={styles.boardPin} />
-        <span className={styles.boardNote} />
-        <span className={styles.boardThread} />
-      </div>
       <div className={styles.surface} aria-hidden="true" />
+
+      <button
+        type="button"
+        className={styles.board}
+        onClick={onOpenBoard}
+        aria-label="Отвори дъската с улики"
+      >
+        <span className={styles.boardPin} aria-hidden="true" />
+        <span className={styles.boardNote} aria-hidden="true" />
+        <span className={styles.boardThread} aria-hidden="true" />
+        <span className={`${styles.objectLabel} ${styles.boardLabel}`}>Дъска</span>
+      </button>
 
       <button
         type="button"
@@ -39,14 +46,6 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile, onOpenBoard }: DeskScen
       >
         <span className={styles.photoStack} aria-hidden="true" />
         <span className={styles.objectLabel}>Снимки</span>
-      </button>
-
-      <button
-        type="button"
-        className={`${styles.object} ${styles.boardHotspot}`}
-        onClick={onOpenBoard}
-      >
-        <span className={styles.objectLabel}>Дъска</span>
       </button>
 
       <button

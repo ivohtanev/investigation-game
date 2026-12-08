@@ -7,7 +7,7 @@
 - M3 Discovery (v2 rework): complete and merged.
 - M4 Deduction: implemented on `feature/m4-deduction`, awaiting review.
 - Quality gates pass: `case:validate`, `case:pack`, `typecheck`, `lint`,
-  `format:check`, `test` (137 tests) and `build`.
+  `format:check`, `test` (139 tests) and `build`.
 
 ## M4 delivered
 
@@ -19,6 +19,9 @@
   rejection and accepted submission that starts the outro scene.
 - Demo solution and outro scene; the admin gate now also adds the chain evidence.
 - Case validator checks solution references, outro scenes and `addEvidence` IDs.
+- Manual-review fixes: the whole desk board opens it, dragging keeps the grab
+  point and clamps cards inside the board, the pin action is a shared animated
+  button, and connections use arrows with an inline X removal control.
 - Detailed M4 report: `M4-PROGRESS.md`.
 
 ## Remaining

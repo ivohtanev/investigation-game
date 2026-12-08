@@ -9,6 +9,7 @@ import { evaluateCondition } from '@/domain/content/conditions'
 import { useGameStore } from '@/domain/game/store'
 import { AudioPlayer } from '@/renderers/audio/AudioPlayer'
 import { GateForm } from '@/renderers/gate/GateForm'
+import { PinButton } from '@/ui/PinButton'
 import styles from './MarkdownView.module.css'
 
 type MarkdownViewProps = {
@@ -177,15 +178,15 @@ function MarkdownEvidence({ children, className, node: _node, ...props }: AsideP
       {evidenceId && catalogued && (
         <div className={styles.evidenceAction}>
           {onBoard ? (
-            <p className={styles.evidenceStatus}>Добавено на дъската</p>
+            <p className={styles.evidenceStatus}>
+              <span aria-hidden="true">✓</span> Добавено на дъската
+            </p>
           ) : (
-            <button
-              type="button"
-              className={styles.evidenceButton}
+            <PinButton
               onClick={() => dispatch({ type: 'ADD_EVIDENCE', evidenceId, source: 'player' })}
             >
               Добави към дъската
-            </button>
+            </PinButton>
           )}
         </div>
       )}

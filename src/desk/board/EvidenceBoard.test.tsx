@@ -84,10 +84,10 @@ describe('EvidenceBoard', () => {
     expect(pinned).toHaveLength(1)
     expect(pinned[0]).toMatchObject({ evidenceId: 'ev-a' })
     expect(pinned[0]?.x).toBeGreaterThan(0)
-    expect(screen.getByRole('button', { name: 'Премести Улика А' })).toBeInTheDocument()
+    expect(screen.getByText('Улика А')).toBeInTheDocument()
   })
 
-  it('connects two pinned items and allows removing the connection', () => {
+  it('connects two pinned items and allows removing the connection from the board', () => {
     renderBoard()
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
@@ -98,10 +98,30 @@ describe('EvidenceBoard', () => {
 
     const connections = useGameStore.getState().game.investigation.connections
     expect(connections).toHaveLength(1)
-    expect(screen.getByText('Улика А — Улика Б')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Премахни' }))
+    fireEvent.click(screen.getByRole('button', { name: /Премахни връзката/ }))
     expect(useGameStore.getState().game.investigation.connections).toEqual([])
+  })
+
+  it('keeps a dragged card inside the board', () => {
+    renderBoard()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Закачи' })[0]!)
+
+    const card = screen.getByText('Улика А').closest('article')!
+    const board = card.parentElement!
+
+    Object.defineProperty(board, 'clientWidth', { configurable: true, value: 1000 })
+    Object.defineProperty(board, 'clientHeight', { configurable: true, value: 1000 })
+    board.getBoundingClientRect = () => ({ left: 0, top: 0 }) as DOMRect
+    card.getBoundingClientRect = () => ({ width: 200, height: 100 }) as DOMRect
+
+    fireEvent.pointerDown(card, { button: 0, pointerId: 1, clientX: 180, clientY: 240 })
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 5000, clientY: -5000 })
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 5000, clientY: -5000 })
+
+    const pinned = useGameStore.getState().game.investigation.pinned[0]
+    expect(pinned?.x).toBeCloseTo(89.5)
+    expect(pinned?.y).toBeCloseTo(5.5)
   })
 
   it('closes on Escape', () => {

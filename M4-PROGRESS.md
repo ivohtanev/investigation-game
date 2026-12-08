@@ -6,7 +6,7 @@
 
 ## 1. Scope assessment
 
-The full M4 scope from `docs/ARCHITECTURE_V2.md` could be completed at this
+The full M4 scope from `docs/ARCHITECTURE.md` could be completed at this
 stage:
 
 - Investigation System lives in `src/domain/investigation/`.

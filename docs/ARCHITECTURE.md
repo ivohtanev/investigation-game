@@ -197,8 +197,7 @@ flowchart TD
 /
 ├── REWORK.md
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   └── ARCHITECTURE_REVIEW.md
+│   └── ARCHITECTURE.md
 ├── package.json
 ├── vite.config.ts
 ├── tsconfig.json
