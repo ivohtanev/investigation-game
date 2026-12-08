@@ -194,6 +194,54 @@ export const characterSchema = z.object({
 
 export type Character = z.infer<typeof characterSchema>
 
+export const solutionQuestionSchema = z
+  .object({
+    id: idSchema,
+    prompt: z.string().min(1),
+    kind: z.enum(['character', 'document', 'text', 'choice']),
+    options: z.array(z.string().min(1)).min(1).optional(),
+    correct: z.string().min(1),
+  })
+  .superRefine((question, ctx) => {
+    if (question.kind === 'choice') {
+      if (!question.options || question.options.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['options'],
+          message: 'Въпросът от тип choice изисква options',
+        })
+        return
+      }
+      if (!question.options.includes(question.correct)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['correct'],
+          message: 'Верният отговор трябва да е една от опциите',
+        })
+      }
+    }
+
+    if (question.kind !== 'choice' && question.options) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['options'],
+        message: 'Само въпрос от тип choice може да има options',
+      })
+    }
+  })
+
+export type SolutionQuestion = z.infer<typeof solutionQuestionSchema>
+
+export const caseSolutionSchema = z.object({
+  id: idSchema,
+  title: z.string().min(1),
+  questions: z.array(solutionQuestionSchema).min(1),
+  outroSceneId: idSchema.optional(),
+  wrongAnswerPolicy: z.enum(['neutral', 'retry', 'partial']).default('neutral'),
+})
+
+export type CaseSolution = z.infer<typeof caseSolutionSchema>
+
 export const webPageSchema = z.object({
   id: idSchema,
   url: z.string().min(1),
@@ -241,6 +289,7 @@ export const caseManifestSchema = z.object({
     startUrl: z.string().min(1).optional(),
   }),
   solutionId: idSchema.optional(),
+  bookmarks: z.array(linkSchema).optional(),
   bundle: z
     .object({
       file: z.string().min(1),

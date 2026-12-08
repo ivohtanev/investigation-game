@@ -150,6 +150,22 @@
   background: rgba(214, 167, 86, 0.1);
 }
 
+.evidenceAction {
+  margin-top: 0.15em;
+}
+
+.evidenceStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.3em 0.6em;
+  border: 1px solid rgba(126, 198, 153, 0.45);
+  border-radius: 999px;
+  background: rgba(126, 198, 153, 0.1);
+  color: var(--color-success);
+  font-size: 0.8em;
+}
+
 .figure {
   display: grid;
   gap: 0.4em;

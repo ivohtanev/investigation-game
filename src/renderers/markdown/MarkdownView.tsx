@@ -1,4 +1,10 @@
-import { createContext, useContext, type ComponentPropsWithoutRef, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react'
 import { clsx } from 'clsx'
 import Markdown, { type Components } from 'react-markdown'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
@@ -6,9 +12,11 @@ import remarkDirective from 'remark-directive'
 import remarkGfm from 'remark-gfm'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { evaluateCondition } from '@/domain/content/conditions'
+import { findWebPageInList } from '@/domain/discovery/url'
 import { useGameStore } from '@/domain/game/store'
 import { AudioPlayer } from '@/renderers/audio/AudioPlayer'
 import { GateForm } from '@/renderers/gate/GateForm'
+import { PinButton } from '@/ui/PinButton'
 import styles from './MarkdownView.module.css'
 
 type MarkdownViewProps = {
@@ -107,7 +115,9 @@ const sanitizeSchema = {
       ...(defaultSchema.attributes?.aside ?? []),
       'className',
       'data-directive',
+      'data-id',
       'data-title',
+      'data-kind',
     ],
     figure: [
       ...(defaultSchema.attributes?.figure ?? []),
@@ -133,9 +143,41 @@ type AsideProps = ComponentPropsWithoutRef<'aside'> & { node?: unknown }
 type FigureProps = ComponentPropsWithoutRef<'figure'> & { node?: unknown }
 type DivProps = ComponentPropsWithoutRef<'div'> & { node?: unknown }
 
+function plainText(children: ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') {
+    return String(children)
+  }
+  if (Array.isArray(children)) {
+    return children.map(plainText).join('')
+  }
+  if (children && typeof children === 'object' && 'props' in children) {
+    return plainText((children as { props?: { children?: ReactNode } }).props?.children)
+  }
+  return ''
+}
+
 function MarkdownLink({ href, children, node: _node, ...props }: AnchorProps) {
   const onOpenUrl = useContext(LinkHandlerContext)
+  const content = useCaseContent()
+  const dispatch = useGameStore((state) => state.dispatch)
   const isWebLink = typeof href === 'string' && /^https?:\/\//i.test(href)
+  const label = plainText(children).trim()
+
+  // A rendered link is a discovered link: record it in the browser bookmarks.
+  useEffect(() => {
+    if (!isWebLink || typeof href !== 'string') {
+      return
+    }
+
+    const target = findWebPageInList(content.pages ?? [], href)
+    dispatch({
+      type: 'BOOKMARK_URL',
+      url: href,
+      ...(label ? { label } : {}),
+      ...(target ? { siteName: target.site.name } : {}),
+      source: 'system',
+    })
+  }, [content.pages, dispatch, href, isWebLink, label])
 
   if (isWebLink && onOpenUrl) {
     return (
@@ -161,11 +203,32 @@ function MarkdownImage({ src, alt, node: _node, ...props }: ImageProps) {
 
 function MarkdownEvidence({ children, className, node: _node, ...props }: AsideProps) {
   const title = dataAttribute(props, 'title')
+  const evidenceId = dataAttribute(props, 'id')
+  const { evidenceById } = useCaseContent()
+  const evidenceIds = useGameStore((state) => state.game.investigation.evidenceIds)
+  const dispatch = useGameStore((state) => state.dispatch)
+  const catalogued = evidenceId ? evidenceById?.has(evidenceId) : false
+  const onBoard = evidenceId ? evidenceIds.includes(evidenceId) : false
 
   return (
     <aside className={clsx(styles.evidence, className)} {...props}>
       {title && <p className={styles.directiveTitle}>{title}</p>}
       {children}
+      {evidenceId && catalogued && (
+        <div className={styles.evidenceAction}>
+          {onBoard ? (
+            <p className={styles.evidenceStatus}>
+              <span aria-hidden="true">✓</span> Закачено на дъската
+            </p>
+          ) : (
+            <PinButton
+              onClick={() => dispatch({ type: 'ADD_EVIDENCE', evidenceId, source: 'player' })}
+            >
+              Закачи на дъската
+            </PinButton>
+          )}
+        </div>
+      )}
     </aside>
   )
 }

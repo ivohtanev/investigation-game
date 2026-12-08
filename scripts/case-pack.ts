@@ -28,6 +28,7 @@ for (const entry of [
   'audio',
   'gates',
   'story',
+  'solution',
   'investigation',
 ]) {
   try {

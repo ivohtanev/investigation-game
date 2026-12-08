@@ -3,23 +3,31 @@ import styles from './DeskScene.module.css'
 type DeskSceneProps = {
   onOpenPhone: () => void
   onOpenCaseFile: () => void
+  onOpenBoard: () => void
 }
 
 /**
- * Minimal physical desk for M1. The phone and the case folder are interactive;
- * the evidence board and photo hotspots arrive in later milestones. There is
+ * Physical desk. The phone, the case folder and the evidence board are
+ * interactive; the photo hotspot arrives in a later milestone. There is
  * deliberately no objective notebook (REWORK, ARCHITECTURE §8).
  */
-export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
+export function DeskScene({ onOpenPhone, onOpenCaseFile, onOpenBoard }: DeskSceneProps) {
   return (
     <section className={styles.stage} aria-label="Бюро">
       <div className={styles.wall} aria-hidden="true" />
-      <div className={styles.board} aria-hidden="true">
-        <span className={styles.boardPin} />
-        <span className={styles.boardNote} />
-        <span className={styles.boardThread} />
-      </div>
       <div className={styles.surface} aria-hidden="true" />
+
+      <button
+        type="button"
+        className={styles.board}
+        onClick={onOpenBoard}
+        aria-label="Отвори дъската с улики"
+      >
+        <span className={styles.boardPin} aria-hidden="true" />
+        <span className={styles.boardNote} aria-hidden="true" />
+        <span className={styles.boardThread} aria-hidden="true" />
+        <span className={`${styles.objectLabel} ${styles.boardLabel}`}>Дъска</span>
+      </button>
 
       <button
         type="button"
@@ -38,15 +46,6 @@ export function DeskScene({ onOpenPhone, onOpenCaseFile }: DeskSceneProps) {
       >
         <span className={styles.photoStack} aria-hidden="true" />
         <span className={styles.objectLabel}>Снимки</span>
-      </button>
-
-      <button
-        type="button"
-        className={`${styles.object} ${styles.boardHotspot}`}
-        disabled
-        title="Дъската с улики идва в следващ етап"
-      >
-        <span className={styles.objectLabel}>Дъска</span>
       </button>
 
       <button

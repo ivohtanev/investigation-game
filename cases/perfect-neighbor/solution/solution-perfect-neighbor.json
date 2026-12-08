@@ -1,0 +1,31 @@
+{
+  "id": "solution-perfect-neighbor",
+  "title": "Заключение по случая „Перфектната съседка“",
+  "questions": [
+    {
+      "id": "q-shooter",
+      "prompt": "Кой е стрелял?",
+      "kind": "character",
+      "correct": "vivian-marsh"
+    },
+    {
+      "id": "q-contradiction",
+      "prompt": "Кое твърдение от показанията се опровергава от вътрешния запис?",
+      "kind": "choice",
+      "options": [
+        "Че е звъняла два пъти преди да стреля",
+        "Че не е отваряла вратата",
+        "Че децата са играли в полето"
+      ],
+      "correct": "Че не е отваряла вратата"
+    },
+    {
+      "id": "q-source",
+      "prompt": "Кой документ съдържа вътрешния стенографски запис?",
+      "kind": "document",
+      "correct": "doc-dispatch-hidden"
+    }
+  ],
+  "outroSceneId": "outro",
+  "wrongAnswerPolicy": "neutral"
+}

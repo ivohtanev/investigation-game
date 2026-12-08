@@ -5,6 +5,7 @@ import {
   type GameRule,
   type GateValidator,
   type NavigationIntent,
+  type SolutionValidator,
 } from './processor'
 import { createInitialGameState, type GameCommand, type GameFact, type GameState } from './types'
 
@@ -30,6 +31,10 @@ export function setGameRules(rules: readonly GameRule[]): void {
 
 export function setGateValidator(validator?: GateValidator): void {
   gameEngine.setGateValidator(validator)
+}
+
+export function setSolutionValidator(validator?: SolutionValidator): void {
+  gameEngine.setSolutionValidator(validator)
 }
 
 const FACT_LOG_LIMIT = 200

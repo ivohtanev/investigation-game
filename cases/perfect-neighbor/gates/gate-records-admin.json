@@ -9,6 +9,7 @@
   "failureMessage": "Невалидно потребителско име или код за достъп.",
   "onSuccess": [
     { "type": "revealDocument", "documentId": "doc-dispatch-hidden" },
+    { "type": "addEvidence", "evidenceId": "ev-chain" },
     { "type": "setFlag", "flag": "admin-accessed", "value": true }
   ]
 }

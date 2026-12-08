@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { paths } from '@/app/routes'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import type { EmailThread } from '@/domain/content/schemas'
+import { findWebPageInList } from '@/domain/discovery/url'
 import { useGameStore } from '@/domain/game/store'
 import { emailKey } from '@/lib/ids'
 import { formatDateTime } from '@/lib/format'
@@ -79,7 +80,7 @@ function InboxScreen() {
 
 function ThreadScreen() {
   const { threadId } = useParams()
-  const { emailsById, charactersById, documentsById } = useCaseContent()
+  const { emailsById, charactersById, documentsById, pages } = useCaseContent()
   const readEmails = useGameStore((state) => state.game.reading.emails)
   const revealedThreads = useGameStore((state) => state.game.revealed.threads)
   const dispatch = useGameStore((state) => state.dispatch)
@@ -107,6 +108,25 @@ function ThreadScreen() {
       }
     }
   }, [dispatch, readEmails, thread])
+
+  useEffect(() => {
+    if (!thread) {
+      return
+    }
+
+    for (const message of thread.messages) {
+      for (const link of message.links ?? []) {
+        const target = findWebPageInList(pages, link.url)
+        dispatch({
+          type: 'BOOKMARK_URL',
+          url: link.url,
+          label: link.label,
+          ...(target ? { siteName: target.site.name } : {}),
+          source: 'system',
+        })
+      }
+    }
+  }, [dispatch, pages, thread])
 
   if (!thread) {
     return <MissingScreen />

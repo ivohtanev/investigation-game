@@ -43,6 +43,7 @@ describe('терминологичен guard', () => {
     }
 
     expect(COMMAND_FACT.SUBMIT_GATE).toEqual(['GATE_SOLVED', 'GATE_REJECTED'])
+    expect(COMMAND_FACT.SUBMIT_SOLUTION).toEqual(['SOLUTION_ACCEPTED', 'SOLUTION_REJECTED'])
   })
 
   it('всеки не-навигационен ефект сочи към съществуваща команда', () => {

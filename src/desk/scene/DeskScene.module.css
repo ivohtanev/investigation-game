@@ -49,10 +49,13 @@
 
 .board {
   position: absolute;
+  z-index: 2;
   top: 8%;
   left: 7%;
+  display: block;
   width: 27%;
   height: 34%;
+  padding: 0;
   border: 10px solid #4a3523;
   border-radius: 4px;
   background:
@@ -61,7 +64,30 @@
   box-shadow:
     0 18px 30px rgba(0, 0, 0, 0.4),
     inset 0 0 24px rgba(0, 0, 0, 0.3);
+  color: inherit;
+  font: inherit;
   transform: rotate(-1.5deg);
+  cursor: pointer;
+  transition:
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.board:hover,
+.board:focus-visible {
+  box-shadow:
+    0 22px 36px rgba(0, 0, 0, 0.46),
+    0 0 0 2px rgba(214, 167, 86, 0.4),
+    inset 0 0 24px rgba(0, 0, 0, 0.3);
+  transform: rotate(-1.5deg) translateY(-3px);
+}
+
+.boardLabel {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .boardPin {
@@ -184,11 +210,6 @@
 
 .photoStack::after {
   transform: translate(-8%, 5%) rotate(6deg);
-}
-
-.boardHotspot {
-  top: 31%;
-  left: 17.5%;
 }
 
 .phoneHotspot {
@@ -315,16 +336,15 @@
     width: 21%;
   }
 
-  .boardHotspot {
-    top: 28%;
-    left: 19%;
-  }
-
   .phoneHotspot {
     top: 44%;
   }
 
   .objectLabel {
     font-size: 0.55rem;
+  }
+
+  .boardLabel {
+    bottom: 0.25rem;
   }
 }

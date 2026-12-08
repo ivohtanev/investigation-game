@@ -10,14 +10,16 @@
 >
 > **Ревизия 0.4 накратко:** единна терминология команда → факт → ефект (`ADD_EVIDENCE` → `EVIDENCE_ADDED`, без `UNLOCK_EVIDENCE`); ясен версионен договор за `registrySchemaVersion`, `manifestSchemaVersion`, `contentSchemaVersion`, `engine`/`engineVersion`, `version` и `saveSchemaVersion`.
 >
-> **Ревизия 2.0 (`REWORK.md`) накратко:** пълно премахване на UI насочването — без цели (`objectives`), без известия (`NOTIFY` / toasts / lock-screen нотификации), без unread маркери и без „известни адреси“ в браузъра. Прочетеното не отключва прогрес. Въвеждат се **Discovery System** (скрити URL пътища и `hidden` съдържание), **Audio Player** за записи от разговори, **Access Gates** (фалшиви логин/ПИН екрани) и **Case Solution** (форма за крайно заключение от играча). Техническата основа (Zustand command pipeline, React Router history owner, Zod, сигурност, IndexedDB и версиониране) се запазва.
+> **Ревизия 2.0 (`REWORK.md`) накратко:** пълно премахване на UI насочването — без цели (`objectives`), без известия (`NOTIFY` / toasts / lock-screen нотификации), без unread маркери и без списък с неоткрити адреси в браузъра. Прочетеното не отключва прогрес. Въвеждат се **Discovery System** (скрити URL пътища и `hidden` съдържание), **Audio Player** за записи от разговори, **Access Gates** (фалшиви логин/ПИН екрани) и **Case Solution** (форма за крайно заключение от играча). Техническата основа (Zustand command pipeline, React Router history owner, Zod, сигурност, IndexedDB и версиониране) се запазва.
+>
+> **Ревизия 2.1 накратко:** браузърът получава къса отметка за началните сайтове и автоматично записва всяка вече открита връзка; отметките не съдържат неоткрити адреси. Уликите се закачат на дъската директно при добавяне и остават закачени.
 
 ---
 
 ## 0. TL;DR
 
 - Играта е **чисто дедуктивно разследване без водене за ръка (discovery-first)**: играчът сам чете материалите, открива скрити връзки и стига до заключение.
-- **UI не подсказва:** няма списък с цели, няма нотификации/toasts, няма unread точки или badge-и, няма bookmarks с „известни адреси“ в браузъра.
+- **UI не подсказва:** няма списък с цели, няма нотификации/toasts, няма unread точки или badge-и. Браузърът показва отметки само за началните сайтове и за вече откритите връзки, никога за неоткрити адреси.
 - **Прочетеното е без значение за прогреса:** отварянето на документ, имейл, страница или аудио не отключва нищо и не задейства правила.
 - **Сложността идва от съдържанието:** частични линкове, скрити под-пътища (`/admin`), аудиозаписи на разговори, кодове/изчисления и логин бариери (`Gate`).
 - **UX моделът е хибриден:** постоянно „физическо“ бюро (Desk) + телефон като устройство върху него. Записките на играча са извън приложението (на хартия) или на опционална свободна дъска — без вграден списък със задачи.
@@ -86,7 +88,7 @@
 - тостове и диегетични известия за улики/насочване;
 - badge-и за брой непрочетени неща (на бюрото, на lock screen или върху app икони);
 - unread точки в Email, Files, Gallery;
-- списък с „известни адреси“ / bookmarks в браузъра;
+- списък с неоткрити адреси (отметките в браузъра са само начални сайтове и вече открити връзки);
 - списък с цели (`ObjectiveTracker`), прогрес бар или completion процент;
 - заключване на базови приложения на телефона с цел „етапно пускане“.
 
@@ -197,8 +199,7 @@ flowchart TD
 /
 ├── REWORK.md
 ├── docs/
-│   ├── ARCHITECTURE.md
-│   └── ARCHITECTURE_REVIEW.md
+│   └── ARCHITECTURE.md
 ├── package.json
 ├── vite.config.ts
 ├── tsconfig.json
@@ -232,7 +233,7 @@ flowchart TD
     │   ├── navigation/          # M1 (един history owner)
     │   └── apps/
     │       ├── email/           # M2 (без unread точки)
-    │       ├── browser/         # M2 → M3 rework (само адресна лента + page/404)
+    │       ├── browser/         # M2 → M3 rework (адресна лента, отметки, page/404)
     │       ├── gallery/         # M2
     │       ├── files/           # M2 (без unread точки)
     │       ├── contacts/        # M2
@@ -307,6 +308,8 @@ flowchart LR
 UI: dispatch(OPEN_URL { url: "https://records.bellcounty.example/incident/4b/admin" })
   → state: browser.visitedUrls += normalized url
   → fact: URL_OPENED { url, pageId: "web-records-admin" }
+  → system: BOOKMARK_URL за откритата страница и нейните връзки
+  → state: browser.bookmarks += само вече открити адреси
   → UI: страницата има gateId="gate-records-admin" и не е в gates.solved → показва LoginGate
 
 UI: dispatch(SUBMIT_GATE { gateId: "gate-records-admin", username: "wade", secret: "0602-4B" })
@@ -324,7 +327,7 @@ UI: dispatch(SUBMIT_GATE { gateId: "gate-records-admin", username: "wade", secre
 
 | Store | Персистентен? | Съдържа |
 |---|---|---|
-| `useGameStore` | Да (чрез save) | `caseId`, `reading` (inert), `browser` (`visitedUrls`), `gates` (`solved`, `attempts` без пароли), `revealed` (`documents`, `threads`), `solution` (`attempts`, `solved`), `investigation` (`evidenceIds`, `pinned`, `connections`), `story` (`flags`, `completedScenes`, `scene`), `appliedEffects`, `commandSeq` |
+| `useGameStore` | Да (чрез save) | `caseId`, `reading` (inert), `browser` (`visitedUrls`, `bookmarks`, `currentUrl`), `gates` (`solved`, `attempts` без пароли), `revealed` (`documents`, `threads`), `solution` (`attempts`, `solved`), `investigation` (`evidenceIds`, `pinned`, `connections`), `story` (`flags`, `completedScenes`, `scene`), `appliedEffects`, `commandSeq` |
 | `useSessionStore` | Не (само snapshot в save) | текущ режим, phone transition state (посока, scroll), временен локален error message за форма |
 | `useLibraryStore` | Да (мета) | инсталирани случаи, registry cache, активен случай |
 | `useSettingsStore` | Да | звук, субтитри по подразбиране, reduced motion, език, registry URL |
@@ -486,7 +489,7 @@ type PhoneApp = {
 | App | MVP поведение (Discovery-First) | По-късно |
 |---|---|---|
 | **Email** | Inbox само на не-скритите (и reveal-натите) нишки, thread view, прикачени документи/аудио, линкове; **без unread точки** | reply, drafts, търсене |
-| **Browser** | **Само адресна лента** + page renderer + gate login екран + диегетичен 404; **без списък „Известни адреси“/bookmarks** | табове, локална сесийна история (само back/forward) |
+| **Browser** | **Адресна лента + отметки** на началните сайтове и вече откритите връзки + page renderer + gate login екран + диегетичен 404; **без неоткрити адреси** | табове, локална сесийна история (само back/forward) |
 | **Gallery** | Снимки с `placement: 'phone' \| 'both'` (и reveal-нати), zoom; скрити снимки не се листват предварително | метаданни / EXIF следи |
 | **Files** | Документи и аудио клипове с `placement: 'phone' \| 'both'` (и reveal-нати), опционален `PasscodeGate` за заключени файлове; **без unread точки** | папки, търсене |
 | **Contacts** | Профили на герои (read-only) | обаждания, SMS |
@@ -926,6 +929,7 @@ type SaveGame = {
 
   browser: {
     visitedUrls: string[]
+    bookmarks: { url: string; label: string; siteName?: string }[]
     currentUrl?: string
   }
 
@@ -1058,7 +1062,7 @@ type SaveGame = {
 Boot → Menu → Desk (Папка с начални документи)
   → Документ 1: споменава инцидента и не-кликаемо име на местен архив/портал
   → Документ 2 / Имейл: споменава частичен URL и служебен идентификатор
-  → Телефон → Browser (празна адресна лента, без bookmarks): играчът сглобява и въвежда URL
+  → Телефон → Browser (адресна лента + отметки само на началните сайтове): играчът сглобява и въвежда URL
   → Публична страница: споменава наличен диспечерски аудиозапис
   → Файл / Имейл с прикачен аудио запис → AudioPlayer: записът споменава „админ панелът е на /admin“
   → Телефон → Browser: играчът добавя /admin → отваря се LoginGate
@@ -1069,7 +1073,7 @@ Boot → Menu → Desk (Папка с начални документи)
 
 **Acceptance criteria:**
 
-- Никъде в UI няма toast, badge, unread точка, „известни адреси“ или списък с цели.
+- Никъде в UI няма toast, badge, unread точка или списък с цели; отметките в браузъра показват само начални сайтове и вече открити връзки.
 - Прочитането на документ, имейл, страница или слушането на аудио не отключва нищо.
 - Грешен URL дава неутрален 404; грешна парола дава неутрален отказ.
 - Аудио плеърът поддържа play/pause, scrub и toggle за субтитри.
@@ -1085,8 +1089,8 @@ Boot → Menu → Desk (Папка с начални документи)
 | **M0** | **Foundation** | Проект, зависимости, конфигурации, основни типове/схеми, command pipeline скелет + тестове | Готов |
 | **M1** | **Core UI** | Desk сцена, Phone Shell, lock/home, навигация с един history owner, app registry | Готов |
 | **M2** | **Content** | Document/Email/WebPage renderers, demo fixture, Email/Browser/Gallery/Files/Contacts | Готов |
-| **M3** | **Discovery & Rework** | Премахване на цели/известия/unread/bookmarks/app-locks; `AudioPlayer` + `.vtt`; `Gate` (логин/ПИН); URL discovery & 404; олекотена Scene System (само intro/outro); обновен demo case | Активен (rework) |
-| **M4** | **Resolution & Desk** | `CaseSolution` форма и валидация, outro flow, (опционална) свободна дъска на бюрото | Следва |
+| **M3** | **Discovery & Rework** | Премахване на цели/известия/unread/app-locks; `AudioPlayer` + `.vtt`; `Gate` (логин/ПИН); URL discovery & 404; олекотена Scene System (само intro/outro); обновен demo case | Готов |
+| **M4** | **Resolution & Desk** | `CaseSolution` форма и валидация, outro flow, свободна дъска на бюрото с директно и постоянно закачане, отметки в браузъра | Готов |
 | **M5** | **Persistence** | IndexedDB, save/load, autosave v2, миграции, replay защита | Следва |
 | **M6** | **Case Distribution** | Registry, download, ZIP защити, install/update/uninstall, offline content | Следва |
 | **M7** | **Polish** | По-добри анимации, звук, accessibility, PWA/Service Worker, втори случай | Следва |
@@ -1100,7 +1104,7 @@ Boot → Menu → Desk (Папка с начални документи)
 | Objectives, checklists и `ObjectiveTracker` | Водят играча и разкриват структурата на разследването |
 | Notifications (`NOTIFY` / toasts / lock badges) | Подсказват накъде да се ходи и прекъсват собственото темпо |
 | Read state като условие за прогрес | Играчът може да отвори всичко механично, без да мисли |
-| Списък с „известни адреси“ в браузъра | Унищожава откриването на скрити URL-и и под-пътища |
+| Списък с всички адреси, включително неоткрити | Унищожава откриването на скрити URL-и и под-пътища |
 | Заключени базови приложения на телефона | Изкуствен гейтинг, нелогичен спрямо концепцията за реален телефон |
 | Автоматично решаване на дедукции на дъската | Отнема момента на осъзнаване от играча |
 | Поредица от статични HTML страници / `iframe` | Губи контрол над state, навигация, сигурност и save |
@@ -1136,3 +1140,4 @@ Boot → Menu → Desk (Папка с начални документи)
 | 0.3 | 2026-12-06 | Български език за UI/съдържание; решения за подписване и типизирани връзки |
 | 0.4 | 2026-12-06 | Единна командна терминология с guard test; пълен 7-версионен договор |
 | 2.0 | 2026-12-07 | Пълно интегриране на `REWORK.md`: преход към Discovery-First модел; премахване на цели, известия, unread маркери, bookmarks и reading-triggered прогрес; добавени `AudioClip` + WebVTT, `Gate` (логин/ПИН), `CaseSolution`, скрити пътища (`placement: 'hidden'`), обновени Command/Fact/Effect речник, SaveGame v2, `case:validate` правила, вертикален срез и M3–M4 milestones |
+| 2.1 | 2026-12-08 | Отметки в браузъра за начални сайтове и вече открити връзки; директно и постоянно закачане на улики; къси адреси на началните сайтове чрез aliases; `BOOKMARK_URL` → `BOOKMARK_ADDED` |

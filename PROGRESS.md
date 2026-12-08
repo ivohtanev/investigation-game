@@ -4,32 +4,39 @@
 
 - M1 Core UI: complete and merged.
 - M2 Content: complete and merged.
-- M3 Discovery (v2 rework): implemented on `gemini-M3-remaining`, awaiting review.
+- M3 Discovery (v2 rework): complete and merged.
+- M4 Deduction: implemented on `feature/m4-deduction`, awaiting review.
 - Quality gates pass: `case:validate`, `case:pack`, `typecheck`, `lint`,
-  `format:check`, `test` (111 tests) and `build`.
+  `format:check`, `test` (148 tests) and `build`.
 
-## M3 v2 delivered
+## M4 delivered
 
-- Content schema v2: hidden placement, audio clips, web pages, credentials and
-  passcode gates, manifest entry points for intro/outro and start URL.
-- Discovery: URL normalization and aliases, gate validation in the command
-  processor, hidden documents/threads/photos, audio player with WebVTT captions.
-- Rework: removed objectives, objective tracker, story toasts and notifications,
-  app unlocks, unread badges and browser bookmarks.
-- Reading facts (`DOCUMENT_READ`, `EMAIL_READ`, `URL_OPENED`, `AUDIO_PLAYED`) are
-  inert; rules and the case validator reject triggers based on them.
-- Demo case v2: public archive → dispatch audio → `/admin` login → hidden
-  dispatch note; credentials are derived from separate documents.
-- Tests cover URL matching, gate behaviour, VTT parsing, hidden filtering and
-  inert reading rules.
+- Evidence catalogue collected from authored `:::evidence` blocks in documents
+  and web pages; the player adds evidence explicitly, never by reading alone.
+- Evidence board with pinning, free dragging, connections, connection removal
+  and no correct/wrong markers.
+- `CaseSolution` content schema, loader, `SUBMIT_SOLUTION` command, neutral
+  rejection and accepted submission that starts the outro scene.
+- Demo solution and outro scene; the admin gate now also adds the chain evidence.
+- Case validator checks solution references, outro scenes and `addEvidence` IDs.
+- Manual-review fixes: the whole desk board opens it, dragging keeps the grab
+  point and clamps cards inside the board, the pin action is a shared animated
+  button, and connections use arrows with an inline X removal control.
+- Second review round: evidence is added and pinned in one permanent action
+  (no board-side tray), the document button uses the shared high-contrast CTA,
+  and the phone browser keeps bookmarks for short main-site addresses and every
+  discovered link.
+- Detailed M4 report: `M4-PROGRESS.md`.
 
 ## Remaining
 
-- M4: evidence board, solution form and validation, outro flow.
-- M5: persistence, autosave and replay; gate attempts currently live in memory.
+- M5: persistence, autosave, save migrations and replay protection. Solution
+  attempts and board state currently live only in memory.
+- M6: case distribution (registry, download, ZIP protections, install/update).
+- M7: polish (animations, audio, accessibility follow-ups, PWA, second case).
 - The demo audio track is a synthetic placeholder with authored WebVTT; replace
   it with recorded speech before release.
 
 ## Next
 
-- Review/merge the M3 branch, then start M4.
+- Review/merge the M4 branch, then start M5.

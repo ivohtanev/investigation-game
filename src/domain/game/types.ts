@@ -28,11 +28,24 @@ export type PinnedEvidence = {
   y: number
 }
 
+export type BrowserBookmark = {
+  url: string
+  label: string
+  siteName?: string
+}
+
 export type GateAttempt = {
   gateId: string
   username?: string
   seq: number
   ok: boolean
+}
+
+export type SolutionAttempt = {
+  solutionId: string
+  answers: Record<string, string>
+  seq: number
+  accepted: boolean
 }
 
 /**
@@ -44,10 +57,12 @@ export type GameCommandPayload =
   | { type: 'READ_DOCUMENT'; documentId: string }
   | { type: 'OPEN_EMAIL'; threadId: string; messageId: string }
   | { type: 'OPEN_URL'; url: string; pageId?: string }
+  | { type: 'BOOKMARK_URL'; url: string; label?: string; siteName?: string }
   | { type: 'PLAY_AUDIO'; audioId: string }
   | { type: 'RECORD_APP_OPEN'; appId: string }
   // player intents (активни проверки и свободна дъска)
   | { type: 'SUBMIT_GATE'; gateId: string; username?: string; secret: string }
+  | { type: 'SUBMIT_SOLUTION'; solutionId: string; answers: Record<string, string> }
   | { type: 'PIN_EVIDENCE'; evidenceId: string; x: number; y: number }
   | { type: 'CONNECT_EVIDENCE'; from: string; to: string; relationId?: string }
   | { type: 'REMOVE_CONNECTION'; connectionId: string }
@@ -70,10 +85,13 @@ export type GameFact =
   | { type: 'DOCUMENT_READ'; documentId: string }
   | { type: 'EMAIL_READ'; threadId: string; messageId: string }
   | { type: 'URL_OPENED'; url: string; pageId?: string }
+  | { type: 'BOOKMARK_ADDED'; url: string }
   | { type: 'AUDIO_PLAYED'; audioId: string }
   | { type: 'APP_OPENED'; appId: string }
   | { type: 'GATE_SOLVED'; gateId: string }
   | { type: 'GATE_REJECTED'; gateId: string }
+  | { type: 'SOLUTION_ACCEPTED'; solutionId: string }
+  | { type: 'SOLUTION_REJECTED'; solutionId: string }
   | { type: 'EVIDENCE_ADDED'; evidenceId: string }
   | { type: 'EVIDENCE_PINNED'; evidenceId: string }
   | { type: 'CONNECTION_ADDED'; connectionId: string; from: string; to: string }
@@ -130,6 +148,10 @@ export type GameState = {
     attempts: GateAttempt[]
   }
 
+  solution: {
+    attempts: SolutionAttempt[]
+  }
+
   revealed: {
     documents: string[]
     threads: string[]
@@ -149,6 +171,7 @@ export type GameState = {
 
   browser: {
     visitedUrls: string[]
+    bookmarks: BrowserBookmark[]
     currentUrl?: string
   }
 
@@ -171,6 +194,9 @@ export function createInitialGameState(caseId: string | null = null): GameState 
       solved: [],
       attempts: [],
     },
+    solution: {
+      attempts: [],
+    },
     revealed: {
       documents: [],
       threads: [],
@@ -187,6 +213,7 @@ export function createInitialGameState(caseId: string | null = null): GameState 
     },
     browser: {
       visitedUrls: [],
+      bookmarks: [],
     },
     mailbox: {
       receivedThreads: [],

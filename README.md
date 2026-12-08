@@ -52,8 +52,7 @@ Useful commands:
 - `mailbox.receivedThreads` in `GameState`/`SaveGame` tracks emails received through
   `ADD_EMAIL`, separately from read emails.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture and
-[docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md) for the expert review.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full architecture.
 
 ## Project structure
 

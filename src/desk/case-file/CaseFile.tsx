@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCaseContent } from '@/domain/content/useCaseContent'
 import { useGameStore } from '@/domain/game/store'
+import { SolutionForm } from '@/desk/solution/SolutionForm'
 import { PaperDocument } from '@/renderers/paper/PaperDocument'
 import styles from './CaseFile.module.css'
 
@@ -13,9 +14,10 @@ type CaseFileProps = {
  * and renders them with the paper renderer.
  */
 export function CaseFile({ onClose }: CaseFileProps) {
-  const { documents } = useCaseContent()
+  const { documents, solution } = useCaseContent()
   const revealedDocuments = useGameStore((state) => state.game.revealed.documents)
   const dispatch = useGameStore((state) => state.dispatch)
+  const [view, setView] = useState<'documents' | 'solution'>('documents')
   const deskDocuments = documents.filter(
     (document) =>
       document.placement !== 'phone' &&
@@ -41,10 +43,10 @@ export function CaseFile({ onClose }: CaseFileProps) {
   }, [onClose])
 
   useEffect(() => {
-    if (selected) {
+    if (view === 'documents' && selected) {
       dispatch({ type: 'READ_DOCUMENT', documentId: selected.id, source: 'player' })
     }
-  }, [dispatch, selected])
+  }, [dispatch, selected, view])
 
   return (
     <div
@@ -65,14 +67,31 @@ export function CaseFile({ onClose }: CaseFileProps) {
         <header className={styles.header}>
           <div>
             <p className={styles.eyebrow}>Папка на случая</p>
-            <h1 className={styles.title}>Материали по разследването</h1>
+            <h1 className={styles.title}>
+              {view === 'solution' ? 'Заключение по случая' : 'Материали по разследването'}
+            </h1>
           </div>
-          <button type="button" className={styles.close} onClick={onClose}>
-            Затвори
-          </button>
+          <div className={styles.headerActions}>
+            {solution && (
+              <button
+                type="button"
+                className={styles.close}
+                onClick={() => setView(view === 'solution' ? 'documents' : 'solution')}
+              >
+                {view === 'solution' ? 'Материали' : 'Заключение'}
+              </button>
+            )}
+            <button type="button" className={styles.close} onClick={onClose}>
+              Затвори
+            </button>
+          </div>
         </header>
 
-        {deskDocuments.length === 0 ? (
+        {view === 'solution' ? (
+          <div className={styles.solutionWrap}>
+            <SolutionForm />
+          </div>
+        ) : deskDocuments.length === 0 ? (
           <p className={styles.empty}>В папката още няма документи.</p>
         ) : (
           <div className={styles.layout}>

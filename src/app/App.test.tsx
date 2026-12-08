@@ -17,6 +17,11 @@ vi.mock('@/domain/story/StoryProvider', () => ({
   StoryProvider: ({ children }: { children: ReactNode }) => children,
 }))
 
+// The solution validator is covered by the investigation tests.
+vi.mock('@/domain/investigation/InvestigationProvider', () => ({
+  InvestigationProvider: ({ children }: { children: ReactNode }) => children,
+}))
+
 function BrowserBackProbe() {
   const navigate = useNavigate()
   return (
