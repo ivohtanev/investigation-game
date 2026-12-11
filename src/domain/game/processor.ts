@@ -1,4 +1,5 @@
 import { assertNever } from '@/lib/assert'
+import { nowIso } from '@/lib/clock'
 import { createEventLog, type EventLog } from '@/lib/eventLog'
 import { connectionKey, emailKey } from '@/lib/ids'
 import { defaultEvidencePosition } from '@/domain/investigation/position'
@@ -75,6 +76,8 @@ export type GameEngineOptions = {
   gateValidator?: GateValidator
   solutionValidator?: SolutionValidator
   logCapacity?: number
+  /** Clock used for persisted attempt timestamps (ARCHITECTURE §6.1 rule 6). */
+  clock?: () => string
 }
 
 const MAX_DISPATCH_STEPS = 1000
@@ -116,8 +119,13 @@ function factsOnly(state: GameState, facts: GameFact[]): CommandResult {
 export function applyCommand(
   state: GameState,
   command: GameCommand,
-  options?: { validateGate?: GateValidator; validateSolution?: SolutionValidator },
+  options?: {
+    validateGate?: GateValidator
+    validateSolution?: SolutionValidator
+    now?: () => string
+  },
 ): CommandResult {
+  const now = options?.now ?? nowIso
   switch (command.type) {
     case 'START_CASE': {
       if (state.caseId === command.caseId) {
@@ -252,11 +260,10 @@ export function applyCommand(
         ? options.validateGate(command.gateId, command.username, command.secret)
         : { ok: false }
 
-      const seq = nextSeq(state)
       const attempt: GateAttempt = {
         gateId: command.gateId,
         ...(command.username ? { username: command.username } : {}),
-        seq,
+        at: now(),
         ok: validation.ok,
       }
 
@@ -297,7 +304,7 @@ export function applyCommand(
       const attempt: SolutionAttempt = {
         solutionId: command.solutionId,
         answers: { ...command.answers },
-        seq: nextSeq(state),
+        at: now(),
         accepted: validation.ok,
       }
       const attempts = [...state.solution.attempts, attempt]
@@ -569,6 +576,51 @@ export function isNavigationEffect(
 }
 
 /**
+ * Stable idempotency key for a declarative effect (ARCHITECTURE §6.1 rule 7).
+ * Keys are persisted in `appliedEffects` so a reloaded save does not apply the
+ * same one-shot effect twice.
+ */
+export function effectKey(effect: Effect): string {
+  switch (effect.type) {
+    case 'revealDocument':
+      return `revealDocument:${effect.documentId}`
+    case 'revealThread':
+      return `revealThread:${effect.threadId}`
+    case 'addEmail':
+      return `addEmail:${effect.threadId}`
+    case 'addEvidence':
+      return `addEvidence:${effect.evidenceId}`
+    case 'setFlag':
+      return `setFlag:${effect.flag}:${stableValueKey(effect.value)}`
+    case 'startScene':
+      return `startScene:${effect.sceneId}`
+    case 'openApp':
+      return `openApp:${effect.appId}:${effect.route ?? ''}`
+    case 'navigate':
+      return `navigate:${effect.to}`
+    default:
+      return assertNever(effect)
+  }
+}
+
+function stableValueKey(value: unknown): string {
+  if (value === undefined) {
+    return 'undefined'
+  }
+  if (value === null || typeof value !== 'object') {
+    return String(value)
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(stableValueKey).join(',')}]`
+  }
+  const record = value as Record<string, unknown>
+  return `{${Object.keys(record)
+    .sort()
+    .map((key) => `${key}:${stableValueKey(record[key])}`)
+    .join(',')}}`
+}
+
+/**
  * EffectExecutor: превръща декларативен ефект в команда.
  * Navigation intents връщат `null` — те се изпълняват от NavigationController, не от Game State.
  */
@@ -605,6 +657,7 @@ export class GameEngine {
   private rules: readonly GameRule[]
   private gateValidator?: GateValidator
   private solutionValidator?: SolutionValidator
+  private readonly now: () => string
   private readonly log: EventLog<GameFact>
 
   constructor(initialState: GameState = createInitialGameState(), options: GameEngineOptions = {}) {
@@ -612,6 +665,7 @@ export class GameEngine {
     this.rules = options.rules ?? []
     this.gateValidator = options.gateValidator
     this.solutionValidator = options.solutionValidator
+    this.now = options.clock ?? nowIso
     this.log = createEventLog(options.logCapacity ?? 500)
   }
 
@@ -640,6 +694,28 @@ export class GameEngine {
     this.log.clear()
   }
 
+  /**
+   * Restores persisted state without emitting facts for work already done
+   * (ARCHITECTURE §13.3). Callers must hydrate before installing rules.
+   */
+  hydrate(state: GameState): void {
+    this.state = state
+    this.log.clear()
+  }
+
+  /** Marks a one-shot effect as applied. Returns false when it was already applied. */
+  private applyEffectOnce(effect: Effect): boolean {
+    const key = effectKey(effect)
+    if (this.state.appliedEffects.includes(key)) {
+      return false
+    }
+    this.state = {
+      ...this.state,
+      appliedEffects: [...this.state.appliedEffects, key],
+    }
+    return true
+  }
+
   dispatch(command: GameCommand): DispatchResult {
     const facts: GameFact[] = []
     const navigationIntents: NavigationIntent[] = []
@@ -650,6 +726,10 @@ export class GameEngine {
       for (const effect of effects) {
         if (isNavigationEffect(effect)) {
           navigationIntents.push(effect)
+          continue
+        }
+
+        if (!this.applyEffectOnce(effect)) {
           continue
         }
 
@@ -676,6 +756,7 @@ export class GameEngine {
       const result = applyCommand(this.state, current, {
         validateGate: this.gateValidator,
         validateSolution: this.solutionValidator,
+        now: this.now,
       })
       this.state = result.state
 

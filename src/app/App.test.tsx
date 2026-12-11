@@ -24,6 +24,11 @@ vi.mock('@/domain/content/caseCatalog', () => ({
   ]),
 }))
 
+// Hydration and autosave are covered by dedicated persistence tests.
+vi.mock('@/domain/persistence/CaseSession', () => ({
+  CaseSession: ({ children }: { children: ReactNode }) => children,
+}))
+
 // Story rules and the intro overlay are covered by dedicated story tests.
 vi.mock('@/domain/story/StoryProvider', () => ({
   StoryProvider: ({ children }: { children: ReactNode }) => children,
@@ -54,7 +59,9 @@ function renderAt(entry: string, options: { historyProbe?: boolean } = {}) {
 
 describe('App shell', () => {
   beforeEach(() => {
-    useGameStore.getState().reset()
+    // Case content and hydration are mocked in this suite, so start the demo
+    // case directly; persistence tests cover the hydration path.
+    useGameStore.getState().reset(DEMO_CASE_ID)
   })
 
   it('starts at the boot screen and opens the main menu', async () => {

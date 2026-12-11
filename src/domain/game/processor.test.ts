@@ -124,7 +124,10 @@ describe('applyCommand / GameEngine', () => {
 
   it('записва отказан gate опит без парола и emit-ва GATE_REJECTED', () => {
     const validateGate = vi.fn(() => ({ ok: false }))
-    const engine = new GameEngine(createInitialGameState('demo'), { gateValidator: validateGate })
+    const engine = new GameEngine(createInitialGameState('demo'), {
+      gateValidator: validateGate,
+      clock: () => '2026-01-01T00:00:00.000Z',
+    })
 
     const result = engine.dispatch({
       type: 'SUBMIT_GATE',
@@ -137,7 +140,7 @@ describe('applyCommand / GameEngine', () => {
     expect(result.facts).toEqual([{ type: 'GATE_REJECTED', gateId: 'gate-admin' }])
     expect(result.state.gates.solved).toEqual([])
     expect(result.state.gates.attempts).toEqual([
-      { gateId: 'gate-admin', username: 'wade', seq: 1, ok: false },
+      { gateId: 'gate-admin', username: 'wade', at: '2026-01-01T00:00:00.000Z', ok: false },
     ])
     expect(JSON.stringify(result.state.gates.attempts)).not.toContain('wrong-secret')
   })
@@ -248,6 +251,7 @@ describe('applyCommand / GameEngine', () => {
     const validateSolution = vi.fn(() => ({ ok: false }))
     const engine = new GameEngine(createInitialGameState('demo'), {
       solutionValidator: validateSolution,
+      clock: () => '2026-01-01T00:00:00.000Z',
     })
 
     const result = engine.dispatch({
@@ -264,7 +268,7 @@ describe('applyCommand / GameEngine', () => {
       {
         solutionId: 'solution-demo',
         answers: { 'q-shooter': 'someone-else' },
-        seq: 1,
+        at: '2026-01-01T00:00:00.000Z',
         accepted: false,
       },
     ])
@@ -330,5 +334,39 @@ describe('applyCommand / GameEngine', () => {
     expect(() => engine.dispatch({ type: 'SET_FLAG', flag: 'loop', value: -1 })).toThrow(
       /dispatch steps/,
     )
+  })
+
+  it('прилага еднократен ефект само веднъж чрез appliedEffects', () => {
+    const rules: GameRule[] = [
+      {
+        id: 'reveal-on-flag',
+        on: 'FLAG_SET',
+        effects: () => [{ type: 'revealDocument', documentId: 'doc-hidden' }],
+      },
+    ]
+    const engine = new GameEngine(createInitialGameState('demo'), { rules })
+
+    engine.dispatch({ type: 'SET_FLAG', flag: 'stage', value: 1 })
+    const second = engine.dispatch({ type: 'SET_FLAG', flag: 'stage', value: 2 })
+
+    expect(second.state.revealed.documents).toEqual(['doc-hidden'])
+    expect(second.state.appliedEffects).toEqual(['revealDocument:doc-hidden'])
+    expect(second.facts).toEqual([{ type: 'FLAG_SET', flag: 'stage', value: 2 }])
+  })
+
+  it('хидратира state без да emit-ва повторни факти', () => {
+    const engine = new GameEngine()
+    const saved = createInitialGameState('demo')
+    const restored = {
+      ...saved,
+      commandSeq: 42,
+      reading: { ...saved.reading, documents: ['doc-report'] },
+      appliedEffects: ['revealDocument:doc-hidden'],
+    }
+
+    engine.hydrate(restored)
+
+    expect(engine.getState()).toEqual(restored)
+    expect(engine.getFactLog()).toEqual([])
   })
 })
