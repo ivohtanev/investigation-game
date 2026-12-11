@@ -37,14 +37,14 @@ export type BrowserBookmark = {
 export type GateAttempt = {
   gateId: string
   username?: string
-  seq: number
+  at: string
   ok: boolean
 }
 
 export type SolutionAttempt = {
   solutionId: string
   answers: Record<string, string>
-  seq: number
+  at: string
   accepted: boolean
 }
 

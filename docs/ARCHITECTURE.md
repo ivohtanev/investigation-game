@@ -965,6 +965,10 @@ type SaveGame = {
     }
   }
 
+  mailbox: {
+    receivedThreads: string[]
+  }
+
   navigation: {
     mode: 'desk' | 'phone' | 'board'
     phoneAppId?: string
@@ -980,8 +984,10 @@ type SaveGame = {
 
 ### 13.3. Autosave, миграции и replay защита
 
-- Autosave след персистентна команда (debounce ~800ms) + `visibilitychange` (hidden) + `pagehide`.
-- При load: state се хидрира с `hydrating` флаг преди включване на правила; не се emit-ват повторни факти; `appliedEffects` пази идемпотентност; `completedScenes` предотвратява повторно пускане на intro; текуща сцена се възстановява от `story.scene.cursor`.
+- Autosave след персистентна команда (debounce ~800ms) + `visibilitychange` (hidden) + `pagehide`; навигационните промени също се записват.
+- При load: state се хидрира преди включване на правила; не се emit-ват повторни факти; `appliedEffects` пази идемпотентност на еднократните ефекти; `completedScenes` предотвратява повторно пускане на intro; текуща сцена се възстановява от `story.scene.cursor`.
+- Счупен, по-нов или немигрируем save показва явен екран с опции за повторен опит или изтриване. Никога не се прави тих reset.
+- `src/domain/persistence/` притежава IndexedDB хранилището (`saves` и подготвените за M6 `cases`, `caseFiles`, `settings`, `registryCache`), миграционната верига и autosave контролера.
 
 ---
 
@@ -1092,7 +1098,7 @@ Boot → Menu → Desk (Папка с начални документи)
 | **M2** | **Content** | Document/Email/WebPage renderers, demo fixture, Email/Browser/Gallery/Files/Contacts | Готов |
 | **M3** | **Discovery & Rework** | Премахване на цели/известия/unread/app-locks; `AudioPlayer` + `.vtt`; `Gate` (логин/ПИН); URL discovery & 404; олекотена Scene System (само intro/outro); обновен demo case | Готов |
 | **M4** | **Resolution & Desk** | `CaseSolution` форма и валидация, outro flow, свободна дъска на бюрото с директно и постоянно закачане, отметки в браузъра | Готов |
-| **M5** | **Persistence** | IndexedDB, save/load, autosave v2, миграции, replay защита | Следва |
+| **M5** | **Persistence** | IndexedDB, save/load, autosave v2, миграции, replay защита | Готов |
 | **M6** | **Case Distribution** | Registry, download, ZIP защити, install/update/uninstall, offline content | Следва |
 | **M7** | **Polish** | По-добри анимации, звук, accessibility, PWA/Service Worker, втори случай | Следва |
 

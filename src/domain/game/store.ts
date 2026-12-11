@@ -19,6 +19,7 @@ export type GameStore = {
   navigationIntents: NavigationIntent[]
   dispatch: (command: GameCommand) => DispatchResult
   reset: (caseId?: string | null) => void
+  hydrate: (state: GameState) => void
   consumeNavigationIntent: () => void
 }
 
@@ -57,6 +58,15 @@ export const useGameStore = create<GameStore>((set) => ({
 
   reset: (caseId = null) => {
     gameEngine.reset(caseId)
+    set({
+      game: gameEngine.getState(),
+      factLog: [],
+      navigationIntents: [],
+    })
+  },
+
+  hydrate: (state) => {
+    gameEngine.hydrate(state)
     set({
       game: gameEngine.getState(),
       factLog: [],
