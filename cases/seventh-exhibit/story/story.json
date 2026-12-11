@@ -4,7 +4,7 @@
       "id": "intro",
       "kind": "intro",
       "background": {
-        "path": "media/intro-gallery.svg",
+        "path": "media/intro-gallery.webp",
         "alt": "Тъмна галерия след затваряне"
       },
       "steps": [
@@ -22,7 +22,7 @@
         {
           "type": "show",
           "asset": {
-            "path": "media/exhibit-portrait.svg",
+            "path": "media/exhibit-portrait.webp",
             "alt": "Портрет на непозната жена в тъмна рамка"
           },
           "transition": "fade",
@@ -47,7 +47,7 @@
       "id": "midnight-call",
       "kind": "cutscene",
       "background": {
-        "path": "media/photo-storage.svg",
+        "path": "media/photo-storage.webp",
         "alt": "Хранилище на галерията през нощта"
       },
       "steps": [
@@ -81,7 +81,7 @@
       "id": "outro",
       "kind": "outro",
       "background": {
-        "path": "media/intro-gallery.svg",
+        "path": "media/intro-gallery.webp",
         "alt": "Галерията на сутринта"
       },
       "steps": [

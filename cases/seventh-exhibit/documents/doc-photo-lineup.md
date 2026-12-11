@@ -14,28 +14,28 @@ tags:
 Съставен от Мила Рангелова на 17.11.2026. Снимките са от служебния архив на галерията, профили в социални мрежи и пресцентъра. Номерацията е на архивната система, не на реда в приложението „Контакти“.
 
 ::::photo-grid
-:::figure{src="media/portraits/eva-angelova.svg" caption="Архив 01"}
+:::figure{src="media/portraits/eva-angelova.webp" caption="Архив 01"}
 :::
 
-:::figure{src="media/portraits/ivan-draganov.svg" caption="Архив 02"}
+:::figure{src="media/portraits/ivan-draganov.webp" caption="Архив 02"}
 :::
 
-:::figure{src="media/portraits/stoyan-petrov.svg" caption="Архив 03"}
+:::figure{src="media/portraits/stoyan-petrov.webp" caption="Архив 03"}
 :::
 
-:::figure{src="media/portraits/nikola-vranchev.svg" caption="Архив 04"}
+:::figure{src="media/portraits/nikola-vranchev.webp" caption="Архив 04"}
 :::
 
-:::figure{src="media/portraits/mila-rangelova.svg" caption="Архив 05"}
+:::figure{src="media/portraits/mila-rangelova.webp" caption="Архив 05"}
 :::
 
-:::figure{src="media/portraits/boris-hadzhiev.svg" caption="Архив 06"}
+:::figure{src="media/portraits/boris-hadzhiev.webp" caption="Архив 06"}
 :::
 
-:::figure{src="media/portraits/viktor-angelov.svg" caption="Архив 07"}
+:::figure{src="media/portraits/viktor-angelov.webp" caption="Архив 07"}
 :::
 
-:::figure{src="media/portraits/teodora-kirova.svg" caption="Архив 08"}
+:::figure{src="media/portraits/teodora-kirova.webp" caption="Архив 08"}
 :::
 ::::
 
