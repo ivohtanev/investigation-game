@@ -158,6 +158,7 @@ function AutosaveBoundary({
   const caseVersion = content.manifest.version
   const navigationRef = useRef(navigationFromPath(caseId, location.pathname))
   const controllerRef = useRef<AutosaveController | null>(null)
+  const mountedRef = useRef(true)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const buildSnapshot = useMemo(
@@ -178,14 +179,19 @@ function AutosaveBoundary({
   )
 
   useEffect(() => {
+    mountedRef.current = true
     const controller = createAutosaveController({
       build: buildSnapshot,
       save: async (snapshot) => {
         await saveGame(snapshot)
-        setSaveError(null)
+        if (mountedRef.current) {
+          setSaveError(null)
+        }
       },
       onError: (error) => {
-        setSaveError(describeError(error))
+        if (mountedRef.current) {
+          setSaveError(describeError(error))
+        }
       },
     })
     controllerRef.current = controller
@@ -213,6 +219,7 @@ function AutosaveBoundary({
     controller.schedule()
 
     return () => {
+      mountedRef.current = false
       unsubscribe()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pagehide', flush)
