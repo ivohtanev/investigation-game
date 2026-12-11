@@ -1,0 +1,18 @@
+{
+  "id": "nikola-vranchev",
+  "name": "Никола Вранчев",
+  "role": "Реставратор в галерията",
+  "age": 38,
+  "portrait": {
+    "path": "media/portraits/nikola-vranchev.webp",
+    "alt": "Портрет на Никола Вранчев",
+    "width": 768,
+    "height": 1024
+  },
+  "bio": "Реставрира картини и рамки в малката лаборатория на втория етаж. Работи в галерията от пет години. Познава хранилището по-добре от всеки друг.",
+  "contacts": {
+    "phone": "+359 88 000 3112",
+    "email": "n.vranchev@galeria-korona.example"
+  },
+  "tags": ["restorer", "suspect"]
+}

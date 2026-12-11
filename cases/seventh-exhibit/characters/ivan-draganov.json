@@ -1,0 +1,18 @@
+{
+  "id": "ivan-draganov",
+  "name": "Иван Драганов",
+  "role": "Колекционер",
+  "age": 60,
+  "portrait": {
+    "path": "media/portraits/ivan-draganov.webp",
+    "alt": "Портрет на Иван Драганов",
+    "width": 768,
+    "height": 1024
+  },
+  "bio": "Постоянен клиент на галерията и купувач на „Портрет на непозната“ през 2019 г. Твърди, че е върнал картината за експертиза. Има касови бележки за цялата вечер в хотелския бар.",
+  "contacts": {
+    "phone": "+359 88 000 6889",
+    "email": "i.draganov@collector.example"
+  },
+  "tags": ["collector", "witness", "red-herring"]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "gate-gallery-admin",
+  "kind": "credentials",
+  "username": "t.kirova",
+  "secret": "Korona2019",
+  "caseSensitive": false,
+  "title": "Служебен вход — Галерия „Корона“",
+  "prompt": "Въведете служебните данни за административния панел на галерията.",
+  "failureMessage": "Невалидно потребителско име или парола.",
+  "onSuccess": [
+    { "type": "revealDocument", "documentId": "doc-storage-access-log" },
+    { "type": "revealDocument", "documentId": "doc-safe-inventory" },
+    { "type": "addEvidence", "evidenceId": "ev-storage-card" },
+    { "type": "setFlag", "flag": "admin-access", "value": true }
+  ]
+}

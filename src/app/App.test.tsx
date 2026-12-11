@@ -12,6 +12,18 @@ vi.mock('@/domain/content/CaseContentProvider', () => ({
   CaseContentProvider: ({ children }: { children: ReactNode }) => children,
 }))
 
+vi.mock('@/domain/content/caseCatalog', () => ({
+  loadCaseCatalog: vi.fn(async () => [
+    {
+      id: 'perfect-neighbor',
+      title: 'Перфектната съседка',
+      description: 'Демонстрационен случай.',
+      version: '0.4.0',
+      defaultLocale: 'bg',
+    },
+  ]),
+}))
+
 // Story rules and the intro overlay are covered by dedicated story tests.
 vi.mock('@/domain/story/StoryProvider', () => ({
   StoryProvider: ({ children }: { children: ReactNode }) => children,
@@ -45,7 +57,7 @@ describe('App shell', () => {
     useGameStore.getState().reset()
   })
 
-  it('starts at the boot screen and opens the main menu', () => {
+  it('starts at the boot screen and opens the main menu', async () => {
     renderAt(paths.boot)
 
     expect(screen.getByRole('heading', { name: 'Разследване' })).toBeInTheDocument()
@@ -53,7 +65,9 @@ describe('App shell', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Стартирай' }))
 
     expect(screen.getByRole('heading', { name: 'Меню' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Нов случай' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Започни случая „Перфектната съседка“' }),
+    ).toBeInTheDocument()
   })
 
   it('opens the phone, unlocks it and opens an available app', async () => {

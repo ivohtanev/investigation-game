@@ -1,0 +1,123 @@
+{
+  "scenes": [
+    {
+      "id": "intro",
+      "kind": "intro",
+      "background": {
+        "path": "media/intro-gallery.webp",
+        "alt": "Тъмна галерия след затваряне"
+      },
+      "steps": [
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Казвам се Мила Рангелова. Преди работех в прокуратурата, сега разследвам частно. Ева Ангелова ме нае тази сутрин."
+        },
+        {
+          "type": "say",
+          "style": "narration",
+          "text": "Вечерта на 14 ноември, след откриването на изложбата „Седмият експонат“, собственикът на галерия „Корона“ е намерен мъртъв в хранилището. Полицията говори за паднал стелаж."
+        },
+        {
+          "type": "show",
+          "asset": {
+            "path": "media/exhibit-portrait.webp",
+            "alt": "Портрет на непозната жена в тъмна рамка"
+          },
+          "transition": "fade",
+          "holdMs": 4000
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Шест експоната има в каталога. Седмият е „изненада“. Проблемът е, че никой не може да каже кой го е видял последен."
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Материалите са на бюрото и в телефона. Започвам от най-скучното: от това, което всички приемат за дадено."
+        },
+        { "type": "setFlag", "flag": "case-opened", "value": true }
+      ]
+    },
+    {
+      "id": "midnight-call",
+      "kind": "cutscene",
+      "background": {
+        "path": "media/photo-storage.webp",
+        "alt": "Хранилище на галерията през нощта"
+      },
+      "steps": [
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Сейфът е отворен. Вътре няма пари. Има писма, разписки и една лабораторна експертиза."
+        },
+        {
+          "type": "say",
+          "style": "narration",
+          "text": "Плащанията водят до Никола Вранчев. А експертизата казва, че „Портрет на непозната“ не може да е на повече от седемдесет години."
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Никола твърди, че е излязъл в 22:30. Картата на Теодора влиза в хранилището в 23:12. Някой се е погрижил тези две цифри да не се срещнат."
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Остава да го докажа. И да не позволя на Виктор да остане „жертва на нелеп инцидент“."
+        },
+        { "type": "setFlag", "flag": "safe-opened", "value": true }
+      ]
+    },
+    {
+      "id": "outro",
+      "kind": "outro",
+      "background": {
+        "path": "media/intro-gallery.webp",
+        "alt": "Галерията на сутринта"
+      },
+      "steps": [
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Никола Вранчев е задържан. Седмият експонат е конфискуван като доказателство."
+        },
+        {
+          "type": "say",
+          "style": "narration",
+          "text": "Картината е фалшификат, рисуван преди по-малко от десет години. Виктор Ангелов е знаел и е искал пари за мълчанието си."
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Ева наследява галерията, но не и брат си. Теодора получава обратно картата си. А Стоян получава извинение."
+        },
+        {
+          "type": "say",
+          "speakerId": "mila-rangelova",
+          "style": "speech",
+          "text": "Затварям досието. Засега."
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "trigger-safe-opened",
+      "on": "GATE_SOLVED",
+      "match": { "gateId": "gate-safe" },
+      "when": { "gateSolved": "gate-safe" },
+      "run": [{ "type": "startScene", "sceneId": "midnight-call" }]
+    }
+  ]
+}
