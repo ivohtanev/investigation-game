@@ -27,19 +27,20 @@ The photo album is part of the case logic: the guard identifies archive photo
 
 | Archive | Character           | File                                  |
 | ------- | ------------------- | ------------------------------------- |
-| 01      | Ева Ангелова        | `media/portraits/eva-angelova`         |
-| 02      | Иван Драганов       | `media/portraits/ivan-draganov`        |
-| 03      | Стоян Петров        | `media/portraits/stoyan-petrov`        |
-| 04      | Никола Вранчев      | `media/portraits/nikola-vranchev`      |
-| 05      | Мила Рангелова      | `media/portraits/mila-rangelova`       |
-| 06      | Борис Хаджиев       | `media/portraits/boris-hadzhiev`       |
-| 07      | Виктор Ангелов      | `media/portraits/viktor-angelov`       |
-| 08      | Теодора Кирова      | `media/portraits/teodora-kirova`       |
+| 01      | Ева Ангелова        | `media/portraits/eva-angelova.webp`    |
+| 02      | Иван Драганов       | `media/portraits/ivan-draganov.webp`   |
+| 03      | Стоян Петров        | `media/portraits/stoyan-petrov.webp`   |
+| 04      | Никола Вранчев      | `media/portraits/nikola-vranchev.webp` |
+| 05      | Мила Рангелова      | `media/portraits/mila-rangelova.webp`  |
+| 06      | Борис Хаджиев       | `media/portraits/boris-hadzhiev.webp`  |
+| 07      | Виктор Ангелов      | `media/portraits/viktor-angelov.webp`  |
+| 08      | Теодора Кирова      | `media/portraits/teodora-kirova.webp`  |
 
 ## Output specification
 
-- Aspect ratio 3:4, portrait orientation. Recommended 1024×1365 or 1536×2048.
-- PNG or WebP. Keep full resolution; this is a local game.
+- Aspect ratio 3:4, portrait orientation. The shipped assets are WebP:
+  768×1024 for character portraits and 1024×1365 for scene images.
+- Keep full resolution; this is a local game.
 - Chest-up or head-and-shoulders, looking at the camera.
 - Consistent style across all eight images: photorealistic, cinematic but
   natural, muted colour palette, dark neutral background.
@@ -69,7 +70,8 @@ The photo album is part of the case logic: the guard identifies archive photo
    `cases/seventh-exhibit/documents/doc-photo-lineup.md`.
 5. Run `npm run case:validate` and `npm run case:pack`.
 
-The current `.svg` files are placeholders, not final art.
+The generated portraits are now in place as WebP files. The prompts below are
+kept for regeneration or for producing variants.
 
 ## Shared prompt template
 

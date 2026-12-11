@@ -16,8 +16,8 @@
   1 trigger and a 6-question solution.
 - The main menu lists every packed case from `public/cases/index.json`.
 - `case:pack` and `case:validate` now handle all cases by default.
-- Character portraits (placeholder SVGs) render in Contacts, story scenes and
-  the photo-album document; `photo-grid` Markdown directive added.
+- Character portraits (generated WebP, normalized) render in Contacts, story
+  scenes and the photo-album document; `photo-grid` Markdown directive added.
 - Photo generation prompts and file plan: `SEVENTH-EXHIBIT-PHOTOS.md`.
 - No hard bundle-size budget: the game is a local package and content is not
   truncated or downscaled.

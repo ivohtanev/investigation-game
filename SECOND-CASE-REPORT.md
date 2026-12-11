@@ -90,11 +90,11 @@ wrong safe code. This complements the reference checks in the case validator.
 
 ### Media and character photos
 
-Every character now has a `portrait` asset. The placeholders are authored SVGs in
-`media/portraits/`; they render in Contacts, in the story speaker row and in the
-new `doc-photo-lineup.md` photo album. The album uses a new `photo-grid`
-Markdown directive that lays portrait figures out as a compact grid instead of
-full-width images.
+Every character now has a `portrait` asset. The generated portraits are WebP
+files in `media/portraits/`; they render in Contacts, in the story speaker row
+and in the new `doc-photo-lineup.md` photo album. The album uses a new
+`photo-grid` Markdown directive that lays portrait figures out as a compact grid
+instead of full-width images.
 
 The photos are part of the case logic: the guard identifies archive photo 04
 (the only man with glasses and a white lab coat) and excludes photo 08
@@ -102,10 +102,12 @@ The photos are part of the case logic: the guard identifies archive photo 04
 
 `SEVENTH-EXHIBIT-PHOTOS.md` maps every archive number to a character and
 contains the generation prompts, output specification and replacement steps.
-The final images will be generated manually and swapped in later.
+All raster assets are normalized to WebP: 768×1024 for portraits and 1024×1365
+for scenes.
 
-Scene media: three authored SVGs (gallery intro, the unknown woman's portrait
-and the storage room). Optional replacement prompts are in the photo plan.
+Scene media: the gallery intro, the unknown woman's portrait and the storage
+room, now shipped as WebP images. Optional scene prompts remain in the photo
+plan.
 
 ## 3. Verification
 
